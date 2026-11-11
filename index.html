@@ -11744,7 +11744,7 @@ var PB_BO = [
 var PB_UM = [
   { key:'feed',  t:'Temperature Feed Water Tank',   u:'°C',          ic:'fa-temperature-half',     c:'#0077B6' },
   { key:'deaer', t:'Temperature Deaerator',         u:'°C',          ic:'fa-temperature-arrow-up', c:'#00B4D8' },
-  { key:'steam', t:'Steam Consumption',             u:'TPH/Ton FFB', ic:'fa-cloud',                c:'#8b5cf6' },
+  { key:'steam', t:'Steam Consumption',             u:'Kg Steam / Ton TBS', ic:'fa-cloud',         c:'#8b5cf6' },
   { key:'bpv',   t:'Tekanan BPV',                   u:'Barg',        ic:'fa-gauge',                c:'#f59e0b' },
   { key:'ster',  t:'Tekanan Kerja Max. Sterilizer', u:'Barg',        ic:'fa-gears',                c:'#10b981' }
 ];
@@ -11965,12 +11965,52 @@ function openPerformanceForm(){
       '<p style="font-size:11px;color:#94a3b8;margin:2px 0 8px;">Boiler yang tidak beroperasi: kosongkan seluruh isiannya.</p>' + grp +
       '<div class="pb-grp"><p class="pb-grp-t"><i class="fa-solid fa-industry" style="color:#0077B6;"></i>Umum</p>' +
         pbField('pb-f-feed', 'Temp. Feed Water Tank', '°C') + pbField('pb-f-deaer', 'Temp. Deaerator', '°C') +
-        pbField('pb-f-steam', 'Steam Consumption', 'TPH/Ton FFB') + pbField('pb-f-bpv', 'Tekanan BPV', 'Barg') +
+        pbSteamBox() + pbField('pb-f-bpv', 'Tekanan BPV', 'Barg') +
         pbField('pb-f-ster', 'Tekanan Kerja Max. Sterilizer', 'Barg') + '</div>' +
       '<button id="pb-submit-btn" onclick="submitPerformanceForm()" class="btn-primary-green w-full flex items-center justify-center gap-2">' +
         '<i class="fa-solid fa-cloud-arrow-up"></i> Save</button>' +
     '</div>');
   pbFillForm();
+}
+
+var PB_STEAM_MIN = 430;
+
+function pbSteamBox(){
+  function inp(id, lbl, unit){
+    return '<div class="pb-f" style="margin-bottom:8px;"><label for="' + id + '">' + lbl + ' <small>(' + unit + ')</small></label>' +
+      '<input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" placeholder="0" oninput="pbCalcSteam()"></div>';
+  }
+  return '<details style="background:#fff;border-radius:14px;padding:12px;margin:4px 0 12px;border:1.5px dashed var(--border-strong);">' +
+      '<summary class="pb-grp-t" style="margin:0;cursor:pointer;"><i class="fa-solid fa-calculator" style="color:#8b5cf6;"></i>Hitung Steam Consumption</summary>' +
+      '<p style="font-size:11px;color:#94a3b8;margin:10px 0;line-height:1.5;">(Jam Olah × Total Steam Flow) ÷ TBS Olah.</p>' +
+      inp('pb-c-jam', 'Jam Olah', 'Jam') +
+      inp('pb-c-tbs', 'TBS Olah', 'Ton') +
+      '<div style="padding:10px 12px;border-radius:12px;background:#f0f8ff;font-size:12px;font-weight:700;color:#03045e;">Total Steam Flow: <span id="pb-c-flow">0</span> TPH' +
+        '<div style="font-size:10.5px;font-weight:600;color:#b45309;margin-top:4px;line-height:1.5;">ℹ️ Otomatis dari jumlah steam flow seluruh boiler yang sedang beroperasi (isian di atas).</div></div>' +
+    '</details>' +
+    pbField('pb-f-steam', 'Steam Consumption', 'Kg Steam / Ton TBS') +
+    '<div id="pb-steam-warn" style="display:none;margin:-4px 0 12px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:700;line-height:1.5;">' +
+      '⚠️ Steam consumption kurang dari ' + PB_STEAM_MIN + ' Kg Steam / Ton TBS. Periksa kembali perhitungan Anda (jam olah, total steam flow, TBS olah). Data tidak dapat disimpan.</div>';
+}
+
+function pbSteamCheck(){
+  var w = document.getElementById('pb-steam-warn'), v = pbNumVal('pb-f-steam');
+  if(w) w.style.display = (v !== null && !isNaN(v) && v < PB_STEAM_MIN) ? 'block' : 'none';
+}
+
+function pbFlowTotal(){
+  var s = 0;
+  pbSlots().forEach(function(b){ var v = pbNumVal('pb-f-flow-' + b); if(v > 0) s += v; });
+  s = Math.round(s * 100) / 100;
+  var e = document.getElementById('pb-c-flow'); if(e) e.textContent = pbFmt(s);
+  return s;
+}
+
+function pbCalcSteam(){
+  var f = pbFlowTotal(), j = pbNumVal('pb-c-jam'), t = pbNumVal('pb-c-tbs');
+  var out = document.getElementById('pb-f-steam');
+  if(out && j > 0 && f > 0 && t > 0) out.value = Math.round(j * f / t * 1000 * 10) / 10;
+  pbSteamCheck();
 }
 
 function pbFillForm(){
@@ -11984,6 +12024,11 @@ function pbFillForm(){
     set('pb-f-flue-' + b, m ? m.flue[b-1] : '');
   });
   ['feed','deaer','steam','bpv','ster'].forEach(function(k){ set('pb-f-' + k, m ? m[k] : ''); });
+  ['jam','tbs'].forEach(function(k){ set('pb-c-' + k, ''); });
+  pbSlots().forEach(function(b){ var fl = document.getElementById('pb-f-flow-' + b); if(fl) fl.oninput = pbCalcSteam; });
+  pbFlowTotal();
+  var se = document.getElementById('pb-f-steam'); if(se) se.oninput = pbSteamCheck;
+  pbSteamCheck();
 }
 
 function pbNumVal(id){
@@ -12015,7 +12060,8 @@ function submitPerformanceForm(){
     if(!err && (v === null || isNaN(v))) err = f[1] + ' wajib diisi (angka)';
     vals[f[0]] = v;
   });
-  if(err){ showToast('⚠️ ' + err, 4000); return; }
+  if(!err && vals.steam < PB_STEAM_MIN) err = 'Steam Consumption kurang dari ' + PB_STEAM_MIN + ' Kg Steam / Ton TBS. Periksa kembali perhitungannya';
+  if(err){ showToast('⚠️ ' + err, 5000); pbSteamCheck(); return; }
 
   var btn = document.getElementById('pb-submit-btn'), orig = btn.innerHTML;
   btn.disabled = true;
