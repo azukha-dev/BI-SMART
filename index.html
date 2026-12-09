@@ -1955,6 +1955,29 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
 .an-it.penting i{color:#fcd34d;}
 .an-it.peringatan i{color:#ff9b9b;}
 
+/* ═══ Poin & Hadiah ═══ */
+.pt-card{position:relative;overflow:hidden;cursor:pointer;border-radius:22px;padding:16px;color:#fff;
+  background:linear-gradient(160deg,#03045e 0%,#0077B6 65%,#0096c7 100%);box-shadow:0 10px 28px rgba(0,119,182,.28);transition:transform .12s;}
+.pt-card:active{transform:scale(.98);}
+.pt-card::before{content:'';position:absolute;inset:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent);animation:mpSweep 4s ease-in-out infinite;pointer-events:none;}
+.pt-card.ready{background:linear-gradient(160deg,#92400e 0%,#d97706 60%,#fbbf24 100%);box-shadow:0 10px 28px rgba(217,119,6,.4);animation:glowPulse 2.2s ease-in-out infinite;}
+.pt-top{display:flex;align-items:center;gap:12px;position:relative;z-index:1;}
+.pt-ico{width:46px;height:46px;border-radius:15px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.pt-l{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.65);margin:0;}
+.pt-n{font-family:'Miriam Libre',sans-serif;font-size:32px;font-weight:700;line-height:1;margin:2px 0 0;font-variant-numeric:tabular-nums;}
+.pt-n small{font-size:13px;font-weight:600;opacity:.7;margin-left:3px;}
+.pt-bar{height:9px;border-radius:99px;background:rgba(255,255,255,.2);margin:12px 0 7px;overflow:hidden;position:relative;z-index:1;}
+.pt-bar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#48cae4,#caf0f8);animation:mpBarGrow 1.2s cubic-bezier(.2,.8,.2,1) both;}
+.pt-card.ready .pt-bar span{background:linear-gradient(90deg,#fff7ed,#fff);}
+.pt-h{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.8);margin:0;position:relative;z-index:1;line-height:1.4;}
+.pt-pop{position:fixed;top:max(70px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9500;padding:12px 22px;border-radius:99px;
+  background:linear-gradient(135deg,#d97706,#fbbf24);color:#3d2000;font-weight:800;font-size:15px;box-shadow:0 10px 30px rgba(217,119,6,.5);
+  animation:ptPop 2.8s ease both;white-space:nowrap;pointer-events:none;}
+@keyframes ptPop{0%{opacity:0;transform:translate(-50%,-20px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+.pt-rule{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eef5fb;font-size:12.5px;font-weight:600;color:#334155;}
+.pt-rule:last-child{border:none;}
+.pt-rule b{color:#0077B6;font-weight:800;white-space:nowrap;margin-left:10px;}
+
 </style>
 </head>
 <body>
@@ -2315,6 +2338,7 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
   <div id="wtp-notif-area" class="px-4 mt-4 space-y-2" style="display:none;"></div>
   <div id="notif-area" class="px-4 mt-2 space-y-2"></div>
   <div id="standby-card-area" class="px-4 mt-3" style="display:none;"></div>
+  <div id="points-card-area" class="px-4 mt-3" style="display:none;"></div>
   <div id="hm-carousel-wrap" class="px-4 mt-3" style="display:none;"></div>
 <div id="stats-row" class="px-4 mt-3"></div>
 
@@ -3333,6 +3357,9 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
 /* Shim: google.script.run -> fetch ke GAS Web App */
 (function(){
   var API_URL = 'https://script.google.com/macros/s/AKfycbyLMoFRKa-4bHyQMfWT0bjUR4Hc2kIpijpcxoli2UiQU9I564jdHEoYqog_-wMgj-7lZA/exec';
+  var PT_HOOK = { submitHeatlossUpdate:1, submitRiksaUpdate:1, submitHeatlossFormReport:1, submitBoilerStandby:1,
+    submitSimulasiFormPending:1, submitSimulasiSignedUpload:1, submitSimulasiUpdate:1, submitPerformance:1,
+    saveLearningResult:1, awardActivityPoint:1 };
 
   function call(fn, args){
     return fetch(API_URL, {
@@ -3344,6 +3371,7 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
     .then(function(r){ return r.json(); })
     .then(function(j){
       if(!j.ok) throw new Error(j.error || 'Server error');
+      if(PT_HOOK[fn]) setTimeout(function(){ if(window.ptLoad) window.ptLoad(true); }, 300);
       return j.data;
     });
   }
@@ -3620,6 +3648,7 @@ function showChatFAB(){
 // Arahkan setelah login: HO-admin -> dashboard HO, HO-nonAdmin -> Learning saja, unit biasa -> dashboard unit
 function routeAfterLogin(data){
   try{ lcPreloadMateri(); }catch(e){}
+  try{ google.script.run.awardActivityPoint({ type:'login', email:data.email, ref:'' }); }catch(e){}
   renderMainNav('status');
   var isHO = data.unit && data.unit.toUpperCase()==='HEAD OFFICE';
   if(isHO && data.isAdmin){
@@ -4144,7 +4173,8 @@ function doLogout(){
   _appCacheTime=0;_riksaCacheTime=0;_hoCacheTime=0;
   _hoWtpCache=null;_hoAssessCache=null;_hoUtilCache=null;
   _lcLoaded=false;
-  wtpData=null; pbData=null; pbTime=0; notifData=null;
+  wtpData=null; pbData=null; pbTime=0; notifData=null; ptData=null; ptLast=null;
+  var _pc=document.getElementById('points-card-area'); if(_pc){ _pc.innerHTML=''; _pc.style.display='none'; }
   document.getElementById('chatFAB').classList.remove('show');
   window._hoPending = []; _hoReviewToastHidden = false;
   var _rt = document.getElementById('ho-review-toast'); if(_rt) _rt.classList.remove('show');
@@ -9756,6 +9786,7 @@ function lcOpenMateri(idx){
   videoArr.forEach(function(v){ lcState.mediaList.push(v); });
 
   if(!lcState.mediaList.length){showToast('Tidak ada media untuk materi ini');return;}
+  if(userData&&userData.email) google.script.run.awardActivityPoint({ type:'materi', email:userData.email, ref:m.judul });
   lcState.slideIdx=0;
 
   document.getElementById('lc-viewer-title').textContent=m.judul;
@@ -10157,7 +10188,7 @@ function lcFinishQuiz(){
         }
       })
       .saveLearningResult(
-  {nama:userData.name, unit:userData.unit, posisi:userData.posisi || userData.unit},
+  {nama:userData.name, unit:userData.unit, posisi:userData.posisi || userData.unit, email:userData.email},
   q.material, q.score, q.questions.length,
   q.isRemedial || false   // satu-satunya penentu +1 remedial di server
 );
@@ -12903,6 +12934,15 @@ var HO_ICO = {
 };
 
 /* ── Daftar tombol dashboard HO ── */
+var PT_ICO =
+  '<svg class="lc-svg" viewBox="0 0 64 64">' +
+    '<rect x="10" y="26" width="44" height="30" rx="5" fill="#0077B6"/>' +
+    '<rect x="6" y="18" width="52" height="11" rx="4" fill="#00B4D8"/>' +
+    '<rect x="28" y="18" width="8" height="38" fill="#fbbf24"/>' +
+    '<path d="M32 18c-3-9-13-9-13-3s8 3 13 3zM32 18c3-9 13-9 13-3s-8 3-13 3z" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-linejoin="round"/>' +
+    '<circle class="mp-twinkle" cx="52" cy="10" r="2.6" fill="#f59e0b"/>' +
+    '<circle class="mp-twinkle" style="animation-delay:.8s" cx="10" cy="12" r="2.2" fill="#48cae4"/>' +
+  '</svg>';
 var HO_TILES = [
   { g:'Status & Dokumen', it:[
     { k:'hl',    t:'Heatloss',         s:MP_ICO.thermal },
@@ -12922,7 +12962,8 @@ var HO_TILES = [
     { k:'we', t:'WTP Eksternal', s:MP_ICO.wtpExt }
   ]},
   { g:'Learning', it:[
-    { k:'as', t:'Assessment SOP & IK', s:HO_ICO.assess }
+    { k:'as', t:'Assessment SOP & IK', s:HO_ICO.assess },
+    { k:'pt', t:'Poin & Hadiah',       s:PT_ICO }
   ]}
 ];
 
@@ -13609,6 +13650,179 @@ function hoWtpUnit(kind,unit){
 /* pemanggil lama (jika masih ada) diarahkan ke tampilan inline */
 function openWtpHODetailModal(lbl){ hoWtpPanel('int',lbl); }
 function openWtpExtHODetailModal(lbl){ hoWtpPanel('ext',lbl); }
+
+/* ═══════════════════════════════════════════════════════════
+   POIN & HADIAH (target 1.000 = hadiah dari BI SMART)
+   ═══════════════════════════════════════════════════════════ */
+var ptData = null, ptLast = null;
+var PT_RULES_UI = [
+  ['Isi Form Heatloss','40'], ['Upload Laporan Heatloss','25'], ['Upload Sertifikat Riksa Uji','30'],
+  ['Simulasi Darurat: isi form','15'], ['Simulasi Darurat: BA bertanda tangan','+40'],
+  ['Form Boiler Standby','20'], ['Data Performance bulanan','20'],
+  ['Lulus Assessment (≥ 90)','30'], ['Bonus nilai 100','+10'], ['Bonus lulus percobaan pertama','+10'],
+  ['Bonus lulus lewat remedial','+15'], ['Mencoba Assessment (belum lulus)','2'],
+  ['Baca materi (maks 9/hari)','3'], ['Login harian','2']
+];
+
+function ptFmt(n){ return (Number(n) || 0).toLocaleString('id-ID'); }
+
+function ptLoad(announce){
+  if(!userData || !userData.email) return;
+  google.script.run
+    .withSuccessHandler(function(r){
+      if(!r || r.status !== 'success') return;
+      var prev = ptLast;
+      ptData = r; ptLast = r.total;
+      ptRenderCard();
+      if(document.getElementById('points-page')) ptRenderPage();
+      if(announce && prev !== null && r.total > prev) ptPop(r.total - prev);
+    })
+    .withFailureHandler(function(){})
+    .getMyPoints(userData.email);
+}
+
+function ptPop(n){
+  var old = document.getElementById('pt-pop'); if(old) old.remove();
+  document.body.insertAdjacentHTML('beforeend', '<div id="pt-pop" class="pt-pop">🎉 +' + n + ' poin</div>');
+  setTimeout(function(){ var e = document.getElementById('pt-pop'); if(e) e.remove(); }, 2900);
+}
+
+function ptCardInner(){
+  var d = ptData, s = Math.max(0, d.saldo), pct = Math.min(100, Math.round(s / d.target * 100));
+  var ready = d.berhak;
+  var hint = d.claimStatus === 'Menunggu' ? '⏳ Klaim diajukan, menunggu hadiah diserahkan'
+    : ready ? '🎁 Selamat! Anda berhak klaim hadiah dari BI SMART'
+    : 'Kumpulkan ' + ptFmt(d.target - s) + ' poin lagi untuk hadiah menarik dari BI SMART';
+  return { ready: ready, html:
+    '<div class="pt-top"><div class="pt-ico">' + (ready ? '🎁' : '⭐') + '</div>' +
+      '<div style="flex:1;min-width:0;"><p class="pt-l">Poin Saya</p>' +
+      '<p class="pt-n">' + ptFmt(s) + '<small>/ ' + ptFmt(d.target) + '</small></p></div>' +
+      '<i class="fa-solid fa-chevron-right" style="font-size:13px;opacity:.6;"></i></div>' +
+    '<div class="pt-bar"><span style="width:' + pct + '%"></span></div>' +
+    '<p class="pt-h">' + hint + '</p>' };
+}
+
+function ptRenderCard(){
+  var el = document.getElementById('points-card-area');
+  if(!el || !ptData || !userData) return;
+  if(String(userData.unit || '').toUpperCase() === 'HEAD OFFICE'){ el.style.display = 'none'; return; }
+  var c = ptCardInner();
+  el.style.display = 'block';
+  el.innerHTML = '<div class="pt-card' + (c.ready ? ' ready' : '') + '" onclick="ptOpenPage()">' + c.html + '</div>';
+}
+
+function ptOpenPage(){
+  if(!userData){ return; }
+  openSubPage({ id:'points-page', eyebrow:'Unit ' + userData.unit, title:'Poin & Hadiah', nav:'status', back:"navTo('status')",
+    body:'<div id="pt-body" style="padding:0 16px;"><div class="skel" style="height:140px;"></div></div>' });
+  ptRenderPage();
+  ptLoad(false);
+  google.script.run
+    .withSuccessHandler(function(r){
+      var el = document.getElementById('pt-lb'); if(!el) return;
+      var list = (r && r.list) || [];
+      el.innerHTML = list.length ? list.map(function(p, i){
+        var me = userData && p.nama === userData.name;
+        return '<div class="hx-li" style="cursor:default;' + (me ? 'background:#e0f4ff;border-radius:10px;padding-left:8px;padding-right:8px;' : '') + '">' +
+          '<span style="width:26px;font-weight:800;color:#94a3b8;">' + (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)) + '</span>' +
+          '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(p.nama) + (me ? ' (Kamu)' : '') + '</div><div class="hx-li-d">' + lcEsc(p.unit) + '</div></div>' +
+          '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(p.poin) + '</div></div>';
+      }).join('') : '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Belum ada poin bulan ini.</p>';
+    })
+    .withFailureHandler(function(){
+      var el = document.getElementById('pt-lb');
+      if(el) el.innerHTML = '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Gagal memuat peringkat.</p>';
+    })
+    .getPointsLeaderboard();
+}
+
+function ptRenderPage(){
+  var el = document.getElementById('pt-body'); if(!el) return;
+  if(!ptData){ el.innerHTML = '<div class="skel" style="height:140px;"></div>'; return; }
+  var d = ptData, c = ptCardInner();
+  var claimBtn = '';
+  if(d.berhak && d.claimStatus !== 'Menunggu'){
+    claimBtn = '<button onclick="ptClaim()" class="btn-primary-green w-full flex items-center justify-center gap-2" style="margin-bottom:14px;background:linear-gradient(135deg,#b45309,#f59e0b);">' +
+      '<i class="fa-solid fa-gift"></i> Klaim Hadiah</button>';
+  }
+  var recent = (d.recent || []).length ? d.recent.map(function(r){
+    return '<div class="hx-li" style="cursor:default;"><div class="hx-li-m"><div class="hx-li-n">' + lcEsc(r.aktivitas) + '</div>' +
+      '<div class="hx-li-d">' + lcEsc(r.tgl) + (r.ket ? ' · ' + lcEsc(r.ket) : '') + '</div></div>' +
+      '<div class="hx-li-v" style="color:' + (r.poin >= 0 ? '#0077B6' : '#dc2626') + ';">' + (r.poin >= 0 ? '+' : '') + r.poin + '</div></div>';
+  }).join('') : '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Belum ada aktivitas. Mulai dengan mengerjakan assessment!</p>';
+
+  el.innerHTML =
+    '<div class="pt-card' + (c.ready ? ' ready' : '') + '" style="cursor:default;margin-bottom:14px;">' + c.html + '</div>' + claimBtn +
+    '<div class="pb-stats" style="margin:0 0 14px;">' +
+      '<div class="pb-stat"><small>Bulan ini</small><b>' + ptFmt(d.bulanIni) + '</b></div>' +
+      '<div class="pb-stat"><small>Total</small><b>' + ptFmt(d.total) + '</b></div>' +
+      '<div class="pb-stat"><small>Saldo</small><b>' + ptFmt(d.saldo) + '</b></div></div>' +
+    '<div class="ef-card" style="margin:0 0 14px;"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-ranking-star"></i></div>' +
+      '<div><div class="ef-card-t">Peringkat Bulan Ini</div><div class="ef-card-s">Top 20 individu</div></div></div><div id="pt-lb">' + HO_SPIN + '</div></div>' +
+    '<div class="ef-card" style="margin:0 0 14px;"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-clock-rotate-left"></i></div>' +
+      '<div><div class="ef-card-t">Riwayat Poin</div><div class="ef-card-s">30 aktivitas terakhir</div></div></div>' + recent + '</div>' +
+    '<div class="ef-card" style="margin:0 0 14px;"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-circle-question"></i></div>' +
+      '<div><div class="ef-card-t">Cara Dapat Poin</div></div></div>' +
+      PT_RULES_UI.map(function(r){ return '<div class="pt-rule"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</div>';
+}
+
+function ptClaim(){
+  if(!confirm('Ajukan klaim hadiah dari BI SMART?')) return;
+  google.script.run
+    .withSuccessHandler(function(r){
+      if(r && r.success){ showToast('🎁 Klaim diajukan. Tim BI SMART akan menghubungi Anda.', 4500); ptLoad(false); }
+      else showToast('⚠️ ' + ((r && r.message) || 'Gagal mengajukan klaim'), 4000);
+    })
+    .withFailureHandler(function(e){ showToast('❌ ' + (e.message || 'Gagal terhubung')); })
+    .claimReward(userData.email);
+}
+
+/* ── HO admin: klaim hadiah + leaderboard ── */
+function openHOPointsPage(){
+  hoOpenPage('Poin & Hadiah', 'Head Office', '<div id="ho-pt-wrap" style="padding:0 16px 20px;">' + HO_SPIN + '</div>');
+  hoPointsLoad();
+}
+function hoPointsLoad(){
+  google.script.run
+    .withSuccessHandler(function(d){
+      var el = document.getElementById('ho-pt-wrap'); if(!el) return;
+      if(!d || d.status !== 'success'){ el.innerHTML = '<div class="ef-none">❌ ' + lcEsc((d && d.message) || 'Gagal loading data') + '</div>'; return; }
+      var tunggu = d.claims.filter(function(c){ return c.status === 'Menunggu'; });
+      var selesai = d.claims.filter(function(c){ return c.status === 'Diserahkan'; });
+      function row(c, act){
+        return '<div class="hx-li hm-searchable-row" style="cursor:default;"><div class="hx-li-m"><div class="hx-li-n">' + lcEsc(c.nama) + '</div>' +
+          '<div class="hx-li-d">' + lcEsc(c.unit) + ' · ' + lcEsc(c.tgl) + '</div></div>' +
+          (act ? '<button onclick="hoClaimDone(\'' + String(c.email).replace(/'/g, "\\'") + '\')" style="padding:7px 12px;border-radius:9px;border:none;background:#0077B6;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Tandai Diserahkan</button>'
+               : '<span class="badge b-green">Diserahkan</span>') + '</div>';
+      }
+      var lb = (d.lb || []).map(function(p, i){
+        return '<div class="hx-li" style="cursor:default;"><span style="width:26px;font-weight:800;color:#94a3b8;">' + (i + 1) + '</span>' +
+          '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(p.nama) + '</div><div class="hx-li-d">' + lcEsc(p.unit) + '</div></div>' +
+          '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(p.poin) + '</div></div>';
+      }).join('') || '<p style="color:#94a3b8;font-size:13px;padding:10px 0;">Belum ada poin bulan ini.</p>';
+      el.innerHTML =
+        '<div class="ice-card" style="margin-bottom:14px;"><p class="hx-sub" style="color:#b45309;">Menunggu diserahkan (' + tunggu.length + ')</p>' +
+          (tunggu.map(function(c){ return row(c, true); }).join('') || '<div class="hx-ok">Tidak ada klaim yang menunggu.</div>') +
+          '<p class="hx-sub" style="margin-top:16px;">Sudah diserahkan (' + selesai.length + ')</p>' +
+          (selesai.map(function(c){ return row(c, false); }).join('') || '<p style="color:#94a3b8;font-size:13px;">Belum ada.</p>') + '</div>' +
+        '<div class="ice-card"><p class="hx-sub">Peringkat bulan ini</p>' + lb + '</div>';
+    })
+    .withFailureHandler(function(e){
+      var el = document.getElementById('ho-pt-wrap');
+      if(el) el.innerHTML = '<div class="ef-none">❌ ' + lcEsc(e.message || 'Gagal terhubung') + '</div>';
+    })
+    .getClaimsHO();
+}
+function hoClaimDone(email){
+  if(!confirm('Tandai hadiah sudah diserahkan? Saldo poin orang ini akan dikurangi 1.000.')) return;
+  google.script.run
+    .withSuccessHandler(function(r){
+      if(r && r.success){ showToast('✅ Ditandai diserahkan'); hoPointsLoad(); }
+      else showToast('⚠️ ' + ((r && r.message) || 'Gagal'));
+    })
+    .withFailureHandler(function(e){ showToast('❌ ' + e.message); })
+    .markClaimDone(email, userData.email);
+}
 </script>
 </body>
 </html>
