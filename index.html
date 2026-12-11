@@ -13729,10 +13729,7 @@ function ptOpenPage(){
           '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(p.poin) + '</div></div>';
       }).join('') : '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Belum ada poin bulan ini.</p>';
     })
-    .withFailureHandler(function(){
-      var el = document.getElementById('pt-lb');
-      if(el) el.innerHTML = '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Gagal memuat peringkat.</p>';
-    })
+    .withFailureHandler(function(){})
     .getPointsLeaderboard();
 }
 
