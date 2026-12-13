@@ -13777,29 +13777,48 @@ function ptRenderCard(){
   el.innerHTML = '<div class="pt-card' + (c.ready ? ' ready' : '') + '" onclick="ptOpenPage()">' + c.html + '</div>';
 }
 
+var ptLb = null, ptLbErr = false;
+
+function ptLbHtml(){
+  if(ptLb === null){
+    return ptLbErr
+      ? '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Gagal memuat peringkat.</p>'
+      : HO_SPIN;
+  }
+  if(!ptLb.length) return '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Belum ada poin bulan ini.</p>';
+  return ptLb.map(function(p, i){
+    var me = userData && p.nama === userData.name;
+    return '<div class="hx-li" style="cursor:default;' + (me ? 'background:#e0f4ff;border-radius:10px;padding-left:8px;padding-right:8px;' : '') + '">' +
+      '<span style="width:26px;font-weight:800;color:#94a3b8;">' + (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)) + '</span>' +
+      '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(p.nama) + (me ? ' (Kamu)' : '') + '</div><div class="hx-li-d">' + lcEsc(p.unit) + '</div></div>' +
+      '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(p.poin) + '</div></div>';
+  }).join('');
+}
+
+function ptRenderLb(){
+  var el = document.getElementById('pt-lb');
+  if(el) el.innerHTML = ptLbHtml();
+}
+
+function ptLoadLb(){
+  ptLbErr = false;
+  google.script.run
+    .withSuccessHandler(function(r){
+      if(r && r.status === 'success') ptLb = r.list || [];
+      else ptLbErr = true;
+      ptRenderLb();
+    })
+    .withFailureHandler(function(){ ptLbErr = true; ptRenderLb(); })
+    .getPointsLeaderboard();
+}
+
 function ptOpenPage(){
   if(!userData){ return; }
   openSubPage({ id:'points-page', eyebrow:'Unit ' + userData.unit, title:'Poin & Hadiah', nav:'status', back:"navTo('status')",
     body:'<div id="pt-body" style="padding:0 16px;"><div class="skel" style="height:140px;"></div></div>' });
   ptRenderPage();
   ptLoad(false);
-  google.script.run
-    .withSuccessHandler(function(r){
-      var el = document.getElementById('pt-lb'); if(!el) return;
-      var list = (r && r.list) || [];
-      el.innerHTML = list.length ? list.map(function(p, i){
-        var me = userData && p.nama === userData.name;
-        return '<div class="hx-li" style="cursor:default;' + (me ? 'background:#e0f4ff;border-radius:10px;padding-left:8px;padding-right:8px;' : '') + '">' +
-          '<span style="width:26px;font-weight:800;color:#94a3b8;">' + (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)) + '</span>' +
-          '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(p.nama) + (me ? ' (Kamu)' : '') + '</div><div class="hx-li-d">' + lcEsc(p.unit) + '</div></div>' +
-          '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(p.poin) + '</div></div>';
-      }).join('') : '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Belum ada poin bulan ini.</p>';
-    })
-    .withFailureHandler(function(){
-      var el = document.getElementById('pt-lb');
-      if(el) el.innerHTML = '<p style="color:#94a3b8;font-size:13px;text-align:center;padding:14px 0;">Gagal memuat peringkat.</p>';
-    })
-    .getPointsLeaderboard();
+  ptLoadLb();
 }
 
 function ptRenderPage(){
@@ -13824,7 +13843,7 @@ function ptRenderPage(){
       '<div class="pb-stat"><small>Total</small><b>' + ptFmt(d.total) + '</b></div>' +
       '<div class="pb-stat"><small>Saldo</small><b>' + ptFmt(d.saldo) + '</b></div></div>' +
     '<div class="ef-card" style="margin:0 0 14px;"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-ranking-star"></i></div>' +
-      '<div><div class="ef-card-t">Peringkat Bulan Ini</div><div class="ef-card-s">Top 20 individu</div></div></div><div id="pt-lb">' + HO_SPIN + '</div></div>' +
+      '<div><div class="ef-card-t">Peringkat Bulan Ini</div><div class="ef-card-s">Top 20 individu</div></div></div><div id="pt-lb">' + ptLbHtml() + '</div></div>' +
     '<div class="ef-card" style="margin:0 0 14px;"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-clock-rotate-left"></i></div>' +
       '<div><div class="ef-card-t">Riwayat Poin</div><div class="ef-card-s">30 aktivitas terakhir</div></div></div>' + recent + '</div>' +
     '<div class="ef-card" style="margin:0 0 14px;"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-circle-question"></i></div>' +
