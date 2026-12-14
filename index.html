@@ -10489,7 +10489,7 @@ var _regQuestionId = '';
 
 var UNITS = [
   "Head office","PHLM","LPYM","JLTM","LNGM","PLKM","SBNM","SAJM","TDKB","PPNM",
-  "BSWM","MKNM","SKMM","TKMM","BLTB","BPRM","LWSM","SBYM","SMRM","TLTM","BAMM",
+  "BSWM","MKNM","SKMM","TKMM","BLTB","BPRM","BINM","SBYM","SMRM","TLTM","BAMM",
   "SKPM","SWTM","SMGM","BKPM","MWHM","LBNB","JLYM","RPNM","TKRB","MLKB","SPKM",
   "SKDM","LIBM","SSMM","UTJM","RRMM","KJGM","NSAM","INKM","BPMM","HNAM","SRUM",
   "BGNB","SMLM","PRDM","SKOM","TNGM","KUYM","PMTB","JLMM","PKWM","KNNM","KNRM",
@@ -13161,6 +13161,10 @@ function hoGo(k){
   if(k === 'hl' || k === 'riksa' || k === 'sim') return hoOpenCategoryPage(k);
   if(k === 'rv') return openHOPendingPage();
   if(k === 'pf') return openHOPerformanceList();
+  if(k === 'pt'){
+    try{ return openHOPointsPage(); }
+    catch(err){ showToast('❌ Poin: ' + err.message, 5000); return; }
+  }
   hoOpenSection(k);
 }
 
@@ -13771,7 +13775,7 @@ function ptCardInner(){
 function ptRenderCard(){
   var el = document.getElementById('points-card-area');
   if(!el || !ptData || !userData) return;
-  if(String(userData.unit || '').toUpperCase() === 'HEAD OFFICE'){ el.style.display = 'none'; return; }
+  if(String(userData.unit || '').toUpperCase() === 'HEAD OFFICE' || ptData.excluded){ el.style.display = 'none'; return; }
   var c = ptCardInner();
   el.style.display = 'block';
   el.innerHTML = '<div class="pt-card' + (c.ready ? ' ready' : '') + '" onclick="ptOpenPage()">' + c.html + '</div>';
@@ -13907,6 +13911,93 @@ function hoClaimDone(email){
     })
     .withFailureHandler(function(e){ showToast('❌ ' + e.message); })
     .markClaimDone(email, userData.email);
+}
+
+/* ── HO: Rekap Poin (Individu / Per Unit / Klaim) ── */
+var _hoPt = null, _hoPtTab = 'ind';
+
+function hoPointsLoad(){
+  google.script.run
+    .withSuccessHandler(function(d){
+      var el = document.getElementById('ho-pt-wrap'); if(!el) return;
+      if(!d || d.status !== 'success'){
+        el.innerHTML = '<div class="ef-none">❌ ' + lcEsc((d && d.message) || 'Gagal loading data') + '</div>';
+        return;
+      }
+      _hoPt = d; hoPtRender();
+    })
+    .withFailureHandler(function(e){
+      var el = document.getElementById('ho-pt-wrap');
+      if(el) el.innerHTML = '<div class="ef-none">❌ ' + lcEsc(e.message || 'Gagal terhubung') + '</div>';
+    })
+    .getClaimsHO();
+}
+function hoPtSetTab(t){ _hoPtTab = t; hoPtRender(); }
+
+function hoPtRender(){
+  var el = document.getElementById('ho-pt-wrap'); if(!el || !_hoPt) return;
+  var d = _hoPt, rc = d.recap || { people: [], units: [] };
+  if(!d.recap){
+    el.innerHTML = '<div class="ef-none">⚠️ Rekap belum tersedia. Pastikan Code.gs sudah di-Deploy ulang (New version).</div>';
+    return;
+  }
+  var people = rc.people || [], units = rc.units || [];
+  var tunggu  = (d.claims || []).filter(function(c){ return c.status === 'Menunggu'; });
+  var selesai = (d.claims || []).filter(function(c){ return c.status === 'Diserahkan'; });
+  var totBulan = 0, berhak = 0;
+  people.forEach(function(p){ totBulan += p.bulan; if(p.berhak) berhak++; });
+
+  var summary =
+    '<div class="pb-stats" style="margin:0 0 14px;">' +
+      '<div class="pb-stat"><small>Peserta</small><b>' + people.length + '</b></div>' +
+      '<div class="pb-stat"><small>Poin bulan ini</small><b>' + ptFmt(totBulan) + '</b></div>' +
+      '<div class="pb-stat"><small>Berhak klaim</small><b>' + berhak + '</b></div>' +
+    '</div>';
+
+  var tabs = [['ind','Individu'],['unit','Per Unit'],['klaim','Klaim (' + tunggu.length + ')']];
+  var tabHtml = '<div class="period-tabs" style="margin-bottom:12px;">' + tabs.map(function(t){
+    return '<button class="period-tab' + (_hoPtTab === t[0] ? ' active' : '') + '" onclick="hoPtSetTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('') + '</div>';
+
+  var body = '';
+  if(_hoPtTab === 'ind'){
+    var rows = people.map(function(p, i){
+      return '<div class="hx-li hm-searchable-row" style="cursor:default;">' +
+        '<span style="width:28px;font-weight:800;color:#94a3b8;">' + (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1)) + '</span>' +
+        '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(p.nama) + '</div>' +
+        '<div class="hx-li-d">' + lcEsc(p.unit) + ' · bulan ini ' + ptFmt(p.bulan) + ' · saldo ' + ptFmt(p.saldo) +
+          (p.berhak ? ' · 🎁 berhak klaim' : '') + '</div>' +
+        '<div class="hx-bar"><span style="width:' + Math.min(100, Math.round(Math.max(0, p.saldo) / 1000 * 100)) + '%;background:linear-gradient(90deg,#0077B6,#48cae4);"></span></div></div>' +
+        '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(p.total) + '</div></div>';
+    }).join('') || '<p style="color:#94a3b8;font-size:13px;padding:12px 0;">Belum ada poin.</p>';
+    body = '<div class="ice-card"><p class="hx-sub">Total poin seluruh waktu</p>' +
+      hmSearchBarHtml('ho-pt-ind', 'Cari nama / unit...') + '<div id="ho-pt-ind">' + rows + '</div></div>';
+
+  } else if(_hoPtTab === 'unit'){
+    var urows = units.map(function(u, i){
+      return '<div class="hx-li hm-searchable-row" style="cursor:default;">' +
+        '<span style="width:28px;font-weight:800;color:#94a3b8;">' + (i + 1) + '</span>' +
+        '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(u.unit) + '</div>' +
+        '<div class="hx-li-d">' + u.orang + ' peserta · bulan ini ' + ptFmt(u.bulan) + '</div></div>' +
+        '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(u.total) + '</div></div>';
+    }).join('') || '<p style="color:#94a3b8;font-size:13px;padding:12px 0;">Belum ada poin.</p>';
+    body = '<div class="ice-card"><p class="hx-sub">Total poin per unit</p>' +
+      hmSearchBarHtml('ho-pt-unit', 'Cari unit...') + '<div id="ho-pt-unit">' + urows + '</div></div>';
+
+  } else {
+    function crow(c, act){
+      return '<div class="hx-li hm-searchable-row" style="cursor:default;"><div class="hx-li-m"><div class="hx-li-n">' + lcEsc(c.nama) + '</div>' +
+        '<div class="hx-li-d">' + lcEsc(c.unit) + ' · ' + lcEsc(c.tgl) + '</div></div>' +
+        (act ? '<button onclick="hoClaimDone(\'' + String(c.email).replace(/'/g, "\\'") + '\')" style="padding:7px 12px;border-radius:9px;border:none;background:#0077B6;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Tandai Diserahkan</button>'
+             : '<span class="badge b-green">Diserahkan</span>') + '</div>';
+    }
+    body = '<div class="ice-card"><p class="hx-sub" style="color:#b45309;">Menunggu diserahkan (' + tunggu.length + ')</p>' +
+      (tunggu.map(function(c){ return crow(c, true); }).join('') || '<div class="hx-ok">Tidak ada klaim yang menunggu.</div>') +
+      '<p class="hx-sub" style="margin-top:16px;">Sudah diserahkan (' + selesai.length + ')</p>' +
+      (selesai.map(function(c){ return crow(c, false); }).join('') || '<p style="color:#94a3b8;font-size:13px;">Belum ada.</p>') + '</div>';
+  }
+
+  el.innerHTML = summary + tabHtml + body;
 }
 
 /* ═══════════════════════════════════════════════════════════
