@@ -2670,7 +2670,7 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
     </div>
     <div class="modal-body-scroll px-5 py-5 pb-10">
       <div class="mb-4">
-        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Tanggal Sertifikat Riksa Uji Terbaru</label>
+        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Tanggal Pelaksanaan Riksa Uji (bukan tanggal expired)</label>
         <input type="date" id="riksa-inp-date" class="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl text-base outline-none bg-gray-50 font-bold">
         <p class="text-xs text-gray-400 mt-1.5">Masa berlaku dihitung 2 tahun dari tanggal ini</p>
       </div>
@@ -6127,6 +6127,10 @@ function submitSimulasiUpdate() {
     showToast('⚠️ Masukkan tanggal pelaksanaan simulasi');
     return;
   }
+  if (isFutureDate(tanggal)) {
+    showToast('⚠️ Tanggal simulasi tidak boleh melebihi hari ini', 4500);
+    return;
+  }
 
   // Ambil kondisi yang dipilih (multi-checkbox)
   var kondisiLabels = [];
@@ -7466,6 +7470,7 @@ function submitHlfForm(){
   var merk = document.getElementById('hlf-inp-merk').value.trim();
   var tanggal = document.getElementById('hlf-inp-tanggal').value;
   if(!tanggal){ showToast('Masukkan tanggal monitoring'); return; }
+  if(isFutureDate(tanggal)){ showToast('⚠️ Tanggal monitoring tidak boleh melebihi hari ini', 4500); return; }
 
   var missing = hlfValidateAllPhotosFilled();
   if(missing.length){
@@ -7561,6 +7566,21 @@ function renderHeatloss(){
 function openHlModal(idx) {
   var b = appData && appData.boilers && appData.boilers[idx];
   if (!b) return;
+  ['hl-inp-date'].forEach(function(id){
+    var e = document.getElementById(id);
+    if(e){
+      e.max = new Date().toISOString().split('T')[0];
+      if(!e._guard){
+        e._guard = true;
+        e.addEventListener('change', function(){
+          if(isFutureDate(this.value)){
+            showToast('⚠️ Isi tanggal pelaksanaan, bukan tanggal expired. Tanggal tidak boleh melebihi hari ini.',5000);
+            this.value = '';
+          }
+        });
+      }
+    }
+  });
 
   var boilerLabel = boilerLabelFix(userData.unit,b.boilerNo);
 
@@ -7968,6 +7988,7 @@ function clearHlFile(){
 function submitHlUpdate(){
   var dateVal=document.getElementById('hl-inp-date').value;
   if(!dateVal){showToast('Masukkan tanggal laporan terlebih dahulu');return;}
+  if(isFutureDate(dateVal)){showToast('⚠️ Tanggal tidak boleh melebihi hari ini. Isi tanggal pelaksanaan, bukan tanggal expired.',5000);return;}
   if(!hlSelectedFile){showToast('Pilih file laporan terlebih dahulu');return;}
   if(!hlUpdateTarget)return;
 
@@ -8107,6 +8128,19 @@ function renderRiksaCards(data){
 }
 
 function openRiksaModal(namaBoiler, tanggalLama) {
+  var _today = new Date().toISOString().split('T')[0];
+  ['riksa-inp-date','hl-inp-date','sim-inp-tanggal','hlf-inp-tanggal'].forEach(function(id){
+    var e = document.getElementById(id); if(e) e.max = _today;
+    if(e && !e._guard){
+      e._guard = true;
+      e.addEventListener('change', function(){
+        if(isFutureDate(this.value)){
+          showToast('⚠️ Isi tanggal pelaksanaan, bukan tanggal expired. Tanggal tidak boleh melebihi hari ini.',5000);
+          this.value = '';
+        }
+      });
+    }
+  });
   var boilerNum = namaBoiler.replace(/riksa\s*uji\s*boiler\s*/i, '').trim();
 
   // ── Cek upload berdekatan ──────────────────────────────────
@@ -8166,6 +8200,10 @@ function clearRiksaFile(){
 function submitRiksaUpdate(){
   var dateVal=document.getElementById('riksa-inp-date').value;
   if(!dateVal){showToast('Masukkan tanggal sertifikat riksa uji');return;}
+  if(isFutureDate(dateVal)){
+    showToast('⚠️ Tanggal tidak boleh melebihi hari ini. Isi tanggal PELAKSANAAN riksa uji, bukan tanggal expired.',5500);
+    return;
+  }
   if(!riksaSelectedFile){showToast('Pilih file sertifikat terlebih dahulu');return;}
   if(!riksaUpdateTarget)return;
 
@@ -9842,6 +9880,8 @@ function lcScoreBadge(s){
 /* ── MEDIA VIEWER (REVISI SMOOTH TOUCH & FULLSCREEN) ── */
 function lcOpenMateri(idx){
   var m=lcState.materi[idx];if(!m)return;
+  var _ppt = lcFindPpt(m);
+  if(_ppt){ lcOpenPpt(m, _ppt); return; }
   lcState.mediaList=[];
 
   // Pakai list jika ada, fallback ke single field
@@ -9860,6 +9900,195 @@ function lcOpenMateri(idx){
   viewer.style.display='flex';
 
   lcRenderSlide();
+}
+
+/* ═══ PPT VIEWER (landscape, overview slide) ═══ */
+function lcIsPptUrl(u){
+  u = String(u || '');
+  return /canva\.com\/design|docs\.google\.com\/presentation|\.pptx?(\?|$)|\.ppsx?(\?|$)/i.test(u);
+}
+function lcFindPpt(m){
+  if(!m) return '';
+  var vids = (m.videoList && m.videoList.length) ? m.videoList : (m.video ? [m.video] : []);
+  var gams = (m.gambarList && m.gambarList.length) ? m.gambarList : (m.gambar ? [m.gambar] : []);
+  var isClinic = !!lcKat(m);
+  for(var i = 0; i < vids.length; i++){
+    if(lcIsPptUrl(vids[i])) return vids[i];
+    if(isClinic && /^https?:/i.test(vids[i])) return vids[i];   // materi clinic: link kolom C = PPT
+  }
+  for(var j = 0; j < gams.length; j++){ if(lcIsPptUrl(gams[j])) return gams[j]; }
+  return '';
+}
+function lcPptEmbed(u){
+  u = String(u).trim();
+  var id;
+  if(/canva\.com\/design/i.test(u)){
+    u = u.split('?')[0].replace(/\/(edit|watch)\/?$/i, '/view');
+    if(!/\/view$/i.test(u)) u = u.replace(/\/$/, '') + '/view';
+    return u + '?embed';
+  }
+  if(/docs\.google\.com\/presentation\/d\/[-\w]{20,}\/(edit|view|preview)/i.test(u) && !/\/d\/e\//.test(u)){
+    id = (u.match(/\/d\/([-\w]{20,})/) || [])[1];
+    if(id) return 'https://drive.google.com/file/d/' + id + '/preview';
+  }
+  if(/docs\.google\.com\/presentation/i.test(u)){
+    id = (u.match(/\/d\/(?:e\/)?([-\w]{20,})/) || [])[1];
+    if(id) return u.indexOf('/d/e/') > -1
+      ? 'https://docs.google.com/presentation/d/e/' + id + '/embed?start=false&loop=false'
+      : 'https://docs.google.com/presentation/d/' + id + '/embed?start=false&loop=false';
+  }
+  if(/drive\.google\.com/i.test(u)){
+    id = (u.match(/[-\w]{25,}/) || [])[0];
+    if(id) return 'https://drive.google.com/file/d/' + id + '/preview';
+  }
+  return u;
+}
+function lcPptLayout(){
+  var box = document.getElementById('lc-ppt-box'); if(!box) return;
+  var W = window.innerWidth, H = window.innerHeight;
+  if(H > W){            // HP masih portrait → putar 90° supaya tampil landscape
+    box.style.cssText = 'position:absolute;top:0;left:' + W + 'px;width:' + H + 'px;height:' + W + 'px;' +
+      'transform-origin:0 0;transform:rotate(90deg);background:#000;';
+  } else {
+    box.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;transform:none;background:#000;';
+  }
+}
+function lcOpenPpt(m, url){
+  var isFile = /drive\.google\.com|docs\.google\.com\/presentation\/d\/[-\w]{20,}\/(edit|view|preview)/i.test(url)
+               && !/canva\.com|\/d\/e\//i.test(url);
+  var fid = (String(url).match(/\/d\/([-\w]{20,})/) || String(url).match(/[?&]id=([-\w]{20,})/) || [])[1];
+  if(!isFile || !fid){ return lcOpenPptOld_(m, url); }
+
+  if(userData && userData.email) google.script.run.awardActivityPoint({ type:'materi', email:userData.email, ref:m.judul });
+  var old = document.getElementById('lc-ppt'); if(old) old.remove();
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="lc-ppt" style="position:fixed;inset:0;z-index:99999;background:#000;overflow:hidden;">' +
+      '<div id="lc-ppt-box">' +
+        '<div id="lc-ppt-load" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;">' +
+          '<span class="spinner spinner-white" style="width:36px;height:36px;border-width:3px;"></span>' +
+          '<p id="lc-ppt-load-t" style="font-size:13px;font-weight:600;opacity:.8;margin:0;text-align:center;padding:0 24px;">Menyiapkan slideshow...<br><small style="opacity:.7">Pertama kali butuh beberapa detik, berikutnya cepat</small></p>' +
+        '</div>' +
+      '</div>' +
+      '<button onclick="lcClosePpt()" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;z-index:5;' +
+        'width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.55);' +
+        'color:#fff;font-size:20px;cursor:pointer;">&times;</button>' +
+    '</div>');
+  lcPptLayout();
+  window.addEventListener('resize', lcPptLayout);
+  var el = document.getElementById('lc-ppt');
+  function lock(){ try{ screen.orientation.lock('landscape').catch(function(){}); }catch(e){} }
+  try{ var rf = el.requestFullscreen || el.webkitRequestFullscreen; if(rf) Promise.resolve(rf.call(el)).then(lock, lock); else lock(); }catch(e){ lock(); }
+
+  function fail(msg){
+    var t = document.getElementById('lc-ppt-load-t');
+    if(t) t.innerHTML = '❌ ' + lcEsc(msg) + '<br><small style="opacity:.7">Pastikan Code.gs sudah di-deploy ulang (New version) dan layanan Drive aktif.</small>';
+    var s = document.querySelector('#lc-ppt-load .spinner'); if(s) s.style.display = 'none';
+  }
+  google.script.run
+    .withSuccessHandler(function(res){
+      var box = document.getElementById('lc-ppt-box'); if(!box) return;
+      if(!res || !res.success){ fail((res && res.message) || 'Gagal menyiapkan slide'); return; }
+      _pg = { id: res.id, i: 1, n: res.n || 0 };
+      box.innerHTML =
+        '<div id="pg-frame" style="position:absolute;inset:0;background:#000;">' +
+          '<iframe id="pg-fa" allowfullscreen allow="fullscreen" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .3s ease;"></iframe>' +
+          '<iframe id="pg-fb" allowfullscreen allow="fullscreen" style="position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0;transition:opacity .3s ease;"></iframe>' +
+        '</div>' +
+        '<button onclick="pgGo(-1)" style="position:absolute;left:0;top:18%;bottom:18%;width:52px;border:none;background:linear-gradient(90deg,rgba(0,0,0,.45),transparent);color:#fff;font-size:22px;cursor:pointer;z-index:4;">❮</button>' +
+        '<button onclick="pgGo(1)" style="position:absolute;right:0;top:18%;bottom:18%;width:52px;border:none;background:linear-gradient(270deg,rgba(0,0,0,.45),transparent);color:#fff;font-size:22px;cursor:pointer;z-index:4;">❯</button>' +
+        '<div id="pg-count" style="position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;z-index:4;"></div>';
+      pgLoad();
+    })
+    .withFailureHandler(function(e){ fail(e.message || 'Gagal terhubung'); })
+    .getPptSlides(fid);
+}
+
+/* Navigasi slide: muat ulang iframe ke slide ke-N (maju & mundur selalu bisa) */
+var _pg = { id:'', i:1, n:0 };
+var _pgFront = 0, _pgTok = 0;
+function pgLoad(){
+  var fr = [document.getElementById('pg-fa'), document.getElementById('pg-fb')];
+  if(!fr[0] || !fr[1]) return;
+  var url = 'https://docs.google.com/presentation/d/' + _pg.id + '/embed?start=false&loop=false&rm=minimal&slide=' + _pg.i;
+  var c = document.getElementById('pg-count');
+  if(c) c.textContent = _pg.i + (_pg.n ? ' / ' + _pg.n : '');
+
+  // pertama kali: tampilkan langsung
+  if(!fr[0].getAttribute('src')){
+    fr[0].onload = function(){ fr[0].style.opacity = 1; };
+    fr[0].src = url;
+    return;
+  }
+
+  // berikutnya: muat di iframe belakang, tampilkan dengan fade setelah siap
+  var front = fr[_pgFront], back = fr[1 - _pgFront], tok = ++_pgTok;
+  back.style.opacity = 0;
+  back.style.zIndex = 3;
+  front.style.zIndex = 2;
+  back.onload = function(){
+    if(tok !== _pgTok) return;               // klik cepat: abaikan yang basi
+    setTimeout(function(){
+      if(tok !== _pgTok) return;
+      back.style.opacity = 1;                // fade in di atas slide lama
+      setTimeout(function(){
+        if(tok !== _pgTok) return;
+        front.style.opacity = 0;             // slide lama disembunyikan
+        front.style.zIndex = 1;
+        _pgFront = 1 - _pgFront;
+      }, 320);
+    }, 350);                                 // jeda agar slide selesai dirender
+  };
+  back.src = url;
+}
+function pgGo(d){
+  var ni = _pg.i + d;
+  if(ni < 1) return;
+  if(_pg.n && ni > _pg.n) return;
+  _pg.i = ni;
+  pgLoad();
+}
+(function(){
+  var x0 = 0, y0 = 0;
+  document.addEventListener('touchstart', function(e){
+    if(!document.getElementById('pg-frame') || e.touches.length !== 1) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive:true });
+  document.addEventListener('touchend', function(e){
+    if(!document.getElementById('pg-frame')) return;
+    var t = e.changedTouches[0]; if(!t) return;
+    var rot = window.innerHeight > window.innerWidth;     // portrait diputar 90°
+    var d = rot ? (t.clientY - y0) : (t.clientX - x0);
+    var c = rot ? (t.clientX - x0) : (t.clientY - y0);
+    if(Math.abs(d) < 50 || Math.abs(d) < Math.abs(c)) return;
+    pgGo(d < 0 ? 1 : -1);
+  }, { passive:true });
+})();
+
+function lcOpenPptOld_(m, url){
+  if(userData && userData.email) google.script.run.awardActivityPoint({ type:'materi', email:userData.email, ref:m.judul });
+  var old = document.getElementById('lc-ppt'); if(old) old.remove();
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="lc-ppt" style="position:fixed;inset:0;z-index:99999;background:#000;overflow:hidden;">' +
+      '<div id="lc-ppt-box"><iframe src="' + lcEsc(lcPptEmbed(url)) + '" allowfullscreen allow="fullscreen" ' +
+        'style="width:100%;height:100%;border:0;background:#000;"></iframe></div>' +
+      '<button onclick="lcClosePpt()" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;z-index:3;' +
+        'width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.55);' +
+        'color:#fff;font-size:20px;cursor:pointer;">&times;</button>' +
+    '</div>');
+  lcPptLayout();
+  window.addEventListener('resize', lcPptLayout);
+  var el = document.getElementById('lc-ppt');
+  function lock(){ try{ screen.orientation.lock('landscape').catch(function(){}); }catch(e){} }
+  try{
+    var rf = el.requestFullscreen || el.webkitRequestFullscreen;
+    if(rf) Promise.resolve(rf.call(el)).then(lock, lock); else lock();
+  }catch(e){ lock(); }
+}
+function lcClosePpt(){
+  window.removeEventListener('resize', lcPptLayout);
+  try{ screen.orientation.unlock(); }catch(e){}
+  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  var el = document.getElementById('lc-ppt'); if(el) el.remove();
 }
 
 function lcRenderSlide(){
@@ -10945,6 +11174,14 @@ function anRender(){
     }, 250);
   });
 })();
+
+function isFutureDate(str){
+  if(!str) return false;
+  var d = new Date(str);
+  if(isNaN(d.getTime())) return false;
+  var t = new Date(); t.setHours(23,59,59,999);
+  return d.getTime() > t.getTime();
+}
 
 function getDaysLeft(tglStr) {
   if (!tglStr || tglStr.trim() === '') return null;
@@ -12331,7 +12568,15 @@ function renderEfisiensi(){
 }
 
 /* ── Materi: cache list + thumbnail ringan ── */
-var LC_MAT_KEY = 'lc_materi_cache_v1';
+var LC_MAT_KEY = 'lc_materi_cache_v2';
+
+/* ── Kategori Technical Clinic (dari kolom D) ── */
+function lcKat(m){
+  var k = String((m && m.kategori) || '').toLowerCase();
+  if(k.indexOf('wtp') > -1) return 'wtp';
+  if(k.indexOf('boiler') > -1) return 'boiler';
+  return '';
+}
 
 function lcThumbUrl(m){
   var u = m.gambar || '';
@@ -12372,13 +12617,83 @@ function lcRenderMateri(list){
     el.innerHTML = '<p class="text-center text-gray-400 py-8">Belum ada materi tersedia.</p>';
     return;
   }
+  el.style.cssText = '';
+  el.innerHTML = '';
+  var FB = ['fa-fire-flame-curved','fa-gear','fa-screwdriver-wrench','fa-flask','fa-clipboard-list','fa-temperature-half','fa-triangle-exclamation'];
+  var groups = [
+    { k:'',       t:'Materi Umum',             ic:'fa-book-open' },
+    { k:'boiler', t:'Technical Clinic Boiler', ic:'fa-fire-flame-curved' },
+    { k:'wtp',    t:'Technical Clinic WTP',    ic:'fa-droplet' }
+  ];
+  groups.forEach(function(g){
+    var idxs = [];
+    list.forEach(function(m, i){ if(lcKat(m) === g.k) idxs.push(i); });
+    if(!idxs.length) return;
+    el.insertAdjacentHTML('beforeend',
+      '<div style="display:flex;align-items:center;gap:8px;margin:18px 0 10px;font-size:11.5px;font-weight:800;' +
+      'letter-spacing:.09em;text-transform:uppercase;color:var(--primary-dark);">' +
+      '<i class="fa-solid ' + g.ic + '" style="color:var(--accent);"></i>' + g.t +
+      '<span style="margin-left:auto;font-size:10px;color:#94a3b8;letter-spacing:0;">' + idxs.length + ' materi</span></div>');
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;';
+    idxs.forEach(function(i, n){
+      var m = list[i], thumb = '', tu = lcThumbUrl(m);
+      if(lcFindPpt(m)){
+        thumb = '<i class="fa-solid fa-file-powerpoint lc-mt2-fb" style="color:#fdba74;"></i>';
+      } else if(tu){
+        thumb = '<img src="' + tu + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">';
+      } else if(m.video){
+        var yt = m.video.match(/(?:embed\/|v=|youtu\.be\/)([^?&"'>]{11})/);
+        thumb = yt
+          ? '<img src="https://img.youtube.com/vi/' + yt[1] + '/mqdefault.jpg" loading="lazy" decoding="async"><span class="lc-mt2-play"><i class="fa-solid fa-play"></i></span>'
+          : '<i class="fa-solid fa-circle-play lc-mt2-fb"></i>';
+      } else {
+        thumb = '<i class="fa-solid ' + FB[i % FB.length] + ' lc-mt2-fb"></i>';
+      }
+      var card = document.createElement('div');
+      card.className = 'lc-mt2';
+      card.style.animationDelay = (n * 40) + 'ms';
+      card.innerHTML = '<div class="lc-mt2-th">' + thumb + '</div><div class="lc-mt2-t">' + lcEsc(m.judul) + '</div>';
+      card.addEventListener('click', function(){ lcOpenMateri(i); });
+      grid.appendChild(card);
+    });
+    el.appendChild(grid);
+  });
+}
+function lcRenderMateriOld_(list){
+  lcState.materi = list;
+  var el = document.getElementById('lc-materi-list');
+  if(!el) return;
+  if(!list || !list.length){
+    el.innerHTML = '<p class="text-center text-gray-400 py-8">Belum ada materi tersedia.</p>';
+    return;
+  }
   el.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0;';
   el.innerHTML = '';
+  var hasK = { boiler:0, wtp:0 };
+  list.forEach(function(m){ var k = lcKat(m); if(k) hasK[k]++; });
+  var KAT_UI = [
+    { k:'boiler', t:'Technical Clinic Boiler', o:10, ic:'fa-fire-flame-curved' },
+    { k:'wtp',    t:'Technical Clinic WTP',    o:20, ic:'fa-droplet' }
+  ];
+  if(hasK.boiler || hasK.wtp){
+    var hdr = function(t, ic, o){
+      var h = document.createElement('div');
+      h.style.cssText = 'grid-column:1/-1;order:' + o + ';display:flex;align-items:center;gap:8px;margin:10px 0 2px;' +
+        'font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--primary-dark);';
+      h.innerHTML = '<i class="fa-solid ' + ic + '" style="color:var(--accent);"></i>' + t;
+      el.appendChild(h);
+    };
+    if(list.some(function(m){ return !lcKat(m); })) hdr('Materi Umum', 'fa-book-open', 0);
+    KAT_UI.forEach(function(u){ if(hasK[u.k]) hdr(u.t, u.ic, u.o); });
+  }
   var FB = ['fa-fire-flame-curved','fa-gear','fa-screwdriver-wrench','fa-flask','fa-clipboard-list','fa-temperature-half','fa-triangle-exclamation'];
   list.forEach(function(m, i){
     var thumb = '', tu = lcThumbUrl(m);
     if(tu){
       thumb = '<img src="' + tu + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">';
+    } else if(lcFindPpt(m)){
+      thumb = '<i class="fa-solid fa-file-powerpoint lc-mt2-fb" style="color:#fdba74;"></i>';
     } else if(m.video){
       var yt = m.video.match(/(?:embed\/|v=|youtu\.be\/)([^?&"'>]{11})/);
       thumb = yt
@@ -12392,6 +12707,8 @@ function lcRenderMateri(list){
     card.style.animationDelay = (i * 40) + 'ms';
     card.innerHTML = '<div class="lc-mt2-th">' + thumb + '</div><div class="lc-mt2-t">' + lcEsc(m.judul) + '</div>';
     card.addEventListener('click', function(){ lcOpenMateri(i); });
+    var _kt = lcKat(m);
+    card.style.order = (_kt === 'boiler' ? 11 : _kt === 'wtp' ? 21 : 1);
     el.appendChild(card);
   });
 }
