@@ -8750,6 +8750,8 @@ function renderWtpExtHOUnitChart(unit) {
   var ytdVals    = wtpExtData.params.map(function(p) { return (p.ytd  !== null && p.ytd  !== undefined) ? p.ytd  : null; });
   var lastColors = wtpExtData.params.map(function(p, i) { return WTPEXT_LINE_COLORS[i % WTPEXT_LINE_COLORS.length]; });
 
+  wtpExtRenderComparisonTable(std, document.getElementById('ho-wtp-ext-rekom'));
+
   if (wtpExtHoUnitModalChart) wtpExtHoUnitModalChart.destroy();
   wtpExtHoUnitModalChart = new Chart(ctx2d, {
     type: 'bar',
@@ -9197,6 +9199,8 @@ function renderWtpHoUnitModal() {
   var lastVals = boiler.params.map(function(p) { return (p.last !== null && p.last !== undefined) ? p.last : null; });
   var ytdVals  = boiler.params.map(function(p) { return (p.ytd  !== null && p.ytd  !== undefined) ? p.ytd  : null; });
   var lastColors = boiler.params.map(function(p, i) { return WTP_LINE_COLORS[i % WTP_LINE_COLORS.length]; });
+
+  wtpRenderComparisonTable(boiler, std, document.getElementById('ho-wtp-int-rekom'));
 
   if (wtpHoUnitModalChart) wtpHoUnitModalChart.destroy();
   wtpHoUnitModalChart = new Chart(ctx2d, {
@@ -14008,6 +14012,7 @@ function hoWtpUnit(kind,unit){
       '<p id="'+ids.bulan+'" style="font-size:11px;color:#94a3b8;margin-bottom:8px;"></p>'+
       '<div style="height:280px;position:relative;"><canvas id="'+ids.cv+'"></canvas></div>'+
       '<div id="'+ids.empty+'" style="display:none;padding:40px 0;text-align:center;color:#94a3b8;font-size:13px;">Belum ada data untuk unit ini.</div>'+
+      '<div id="ho-wtp-'+kind+'-rekom"></div>'+
     '</div>';
   panel.scrollIntoView({behavior:'smooth',block:'nearest'});
 
