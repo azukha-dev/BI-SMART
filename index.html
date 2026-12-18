@@ -4334,6 +4334,7 @@ function loadData(unit, silent){
   loadWtpExt(unit);
   loadStandbyStatus(unit);
   loadEfisiensiPrefetch(unit);
+  loadWtpVendor(unit);
   anLoad(unit);
   loadPerformancePrefetch(unit);
   notifRefreshSoon();
@@ -4613,6 +4614,7 @@ function renderWtpTiles() {
     rows += '<div class="dk-row' + (i ? ' go' : '') + '"' + (i ? ' onclick="openWtpPanel(\'' + x.k + '\')"' : '') + '>'
       + '<div><div class="dk-l">' + x.l + '</div><div class="dk-h">' + hint + '</div></div>' + ic + '</div>';
   });
+  rows += wvRowHtml();
   area.innerHTML = '<div class="dk-card"><div class="dk-head"><i class="fa-solid fa-droplet"></i> WTP · ' + userData.unit + '</div>' + rows + '</div>';
 
   wtpRenderNotif();
@@ -12441,7 +12443,7 @@ function openWtpHub(){
     items:[
       { cls:pi.cls, svg:MP_ICO.wtpInt, t:'Internal Treatment', p:pi.p, dot:notifWtpCount('int'), on:"wtpGo('int')" },
       { cls:pe.cls, svg:MP_ICO.wtpExt, t:'External Treatment', p:pe.p, dot:notifWtpCount('ext'), on:"wtpGo('ext')" },
-      { cls:'soon', svg:MP_ICO.vendor, t:'Vendor', p:'Segera Hadir', on:"openVendorPage()" }
+      { cls:'info', svg:MP_ICO.vendor, t:'Vendor', p:'Data Kunjungan', on:"openVendorPage()" }
     ]
   });
 }
@@ -14402,6 +14404,387 @@ function cosSatSubmit(){
     })
     .submitCosSat({ email: userData.email, r1: cosSatAns.r1, r2: cosSatAns.r2, t3: t3, t4: t4, t5: t5 });
 }
+
+/* ═══════════════════════════════════════════════════════════
+   WTP VENDOR — unit & Head Office
+   (fungsi openVendorPage lama otomatis tertimpa oleh versi ini)
+   ═══════════════════════════════════════════════════════════ */
+(function(){
+  var st = document.createElement('style');
+  st.textContent =
+    '.wv-g2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}' +
+    '.wv-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}' +
+    '.wv-t{background:#f0f8ff;border-radius:16px;padding:11px 10px;display:flex;flex-direction:column;gap:3px;min-width:0;}' +
+    '.wv-t small{font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;line-height:1.3;}' +
+    '.wv-t b{font-family:"Miriam Libre",sans-serif;font-size:22px;font-weight:700;color:#03045e;line-height:1.1;}' +
+    '.wv-g3 .wv-t b{font-size:18px;}' +
+    '.wv-c{align-self:flex-start;font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap;}' +
+    '.wv-c.ok{background:#e0f4ff;color:#005f92;}' +
+    '.wv-c.bad{background:#fee2e2;color:#b91c1c;}' +
+    '.wv-sub{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#94a3b8;margin:14px 0 8px;}' +
+    '.wv-sub:first-child{margin-top:0;}' +
+    '.wv-tb{width:100%;border-collapse:collapse;}' +
+    '.wv-tb th{padding:8px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;background:#f0f8ff;}' +
+    '.wv-tb td{padding:9px 8px;font-size:12.5px;text-align:center;border-bottom:1px solid #f1f5f9;}' +
+    '.wv-tb td:first-child{text-align:left;font-weight:700;color:#111;}';
+  document.head.appendChild(st);
+})();
+
+var wvData = null, wvDataUnit = '', wvChart = null, wvCtx = null;
+var WV_PARAMS_JS = ['pH','M-Alk','Silica','O-Alk/Silica','Sulfite','TDS','Phosphate','Chloride','Fe'];
+var WV_EXT_ITEMS = [
+  { k:'clarifier', t:'Clarifier Turbidity',  z:'Clarifier' },
+  { k:'sand',      t:'Sand Filter Turbidity',z:'Sand Filter' },
+  { k:'hardness',  t:'Soft Water Hardness',  z:'Hardness' },
+  { k:'demin',     t:'Demin / RO Silica',    z:'Silica' },
+  { k:'feedPh',    t:'Feed Tank pH',         z:'pH FT' },
+  { k:'feedTds',   t:'Feed Tank TDS',        z:'TDS FT' }
+];
+var WV_PPM_ITEMS = [
+  { k:'o2', t:'Oxygen Scavenger' }, { k:'alk', t:'Alkalinity Booster' },
+  { k:'scale', t:'Scale Inhibitor' }, { k:'sludge', t:'Sludge Dispersant' }
+];
+
+/* ── dashboard unit ── */
+function loadWtpVendor(unit){
+  google.script.run
+    .withSuccessHandler(function(res){ wvData = res; wvDataUnit = unit; renderWtpTiles(); })
+    .withFailureHandler(function(){ wvData = null; renderWtpTiles(); })
+    .getWtpVendorData(unit);
+}
+function wvRowHtml(){
+  var v = (wvData && wvData.status === 'success' && wvData.visits && wvData.visits[0]) || null;
+  var ic = v ? DK_OK_SVG : '<span class="dk-ic none">–</span>';
+  var h  = v ? ('Kunjungan terakhir ' + fmtDate(v.tanggal) + (v.perusahaan ? ' · ' + lcEsc(v.perusahaan) : '')) : 'Belum ada data kunjungan';
+  return '<div class="dk-row go" onclick="openVendorPage()"><div><div class="dk-l">Vendor</div><div class="dk-h">' + h + '</div></div>' + ic + '</div>';
+}
+
+/* ── helper ── */
+function wvNo(s){ return String(s == null ? '' : s).replace(/boiler/i, '').trim().toUpperCase(); }
+
+/* nama boiler khusus halaman vendor (berdasarkan urutan blok di form) */
+var WV_BNAMES = { LIBM:['3A','5'], PHLM:['5','6'], LPYM:['2','3'] };
+function wvBLabel(unit, b){
+  var m = WV_BNAMES[String(unit || '').toUpperCase()];
+  if(m && m[b.blk] != null) return 'Boiler ' + m[b.blk];
+  return boilerLabelFix(unit, b.no);
+}
+/* apakah dua entri boiler (beda kunjungan) adalah boiler yang sama */
+function wvSame(unit, x, b){
+  if(WV_BNAMES[String(unit || '').toUpperCase()]) return x.blk === b.blk;
+  return wvNo(x.no) === wvNo(b.no);
+}
+function wvShort(t){ var p = String(t || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0].slice(2) : t; }
+function wvC(cmp, std){
+  if(cmp == null || std == null) return '';
+  return '<span class="wv-c ' + (cmp < std ? 'bad' : 'ok') + '">Int ' + cmp.toFixed(0) + '%</span>';
+}
+function wvTile(label, val, chip){
+  return '<div class="wv-t"><small>' + label + '</small><b>' + pbFmt(val) + '</b>' + (chip || '') + '</div>';
+}
+function wvIntParam(vb, idxB, label){
+  var d = wvCtx && wvCtx.int;
+  if(!d || d.status !== 'success' || !d.boilers) return null;
+  var b = null;
+  if(WV_BNAMES[String(wvCtx.unit || '').toUpperCase()]){
+    b = d.boilers[vb.blk];                 // pabrik khusus: cocokkan berdasarkan urutan
+  } else {
+    d.boilers.forEach(function(x){ if(wvNo(x.label) === wvNo(vb.no)) b = x; });
+    if(!b) b = d.boilers[idxB];
+  }
+  if(!b) return null;
+  var p = null;
+  b.params.forEach(function(q){ if(q.label === label) p = q; });
+  return p;
+}
+function wvExtParam(label){
+  var d = wvCtx && wvCtx.ext;
+  if(!d || d.status !== 'success' || !d.params) return null;
+  var p = null;
+  d.params.forEach(function(q){ if(q.label === label) p = q; });
+  return p;
+}
+function wvChip2(below){
+  return below
+    ? '<span style="padding:2px 9px;border-radius:100px;font-size:10px;font-weight:700;background:#fee2e2;color:#B91C1C;">&lt; Standar</span>'
+    : '<span style="padding:2px 9px;border-radius:100px;font-size:10px;font-weight:700;background:#e0f4ff;color:#0077B6;">Normal</span>';
+}
+
+/* ── aksi UI ── */
+function wvSetIdx(i){ wvCtx.idx = i; wvCtx.tab = 0; wvCtx.param = null; renderVendor(); }
+function wvSetTab(i){ wvCtx.tab = i; wvCtx.param = null; renderVendor(); }
+function wvSetParam(p){ wvCtx.param = p; renderVendor(); }
+
+/* ── halaman unit ── */
+function openVendorPage(){
+  if(!userData){ showToast('Silakan login dulu'); return; }
+  openSubPage({ id:'wtp-vendor-page', eyebrow:'WTP · ' + userData.unit, title:'Vendor', nav:'wtp', back:'openWtpHub()',
+    body:'<div id="wv-body"><div class="skel" style="margin:0 16px 12px;height:110px;"></div><div class="skel" style="margin:0 16px 12px;height:200px;"></div></div>' });
+  wvCtx = { unit:userData.unit, visits:null, int:wtpData, ext:wtpExtData, idx:0, tab:0, param:null };
+  if(wvData && wvDataUnit === userData.unit && wvData.status === 'success'){
+    wvCtx.visits = wvData.visits; renderVendor();
+  } else {
+    google.script.run
+      .withSuccessHandler(function(res){
+        wvData = res; wvDataUnit = userData.unit;
+        if(!wvCtx) return;
+        wvCtx.visits = (res && res.visits) || [];
+        renderVendor();
+      })
+      .withFailureHandler(function(e){
+        var el = document.getElementById('wv-body');
+        if(el) el.innerHTML = '<div class="ef-card"><div class="ef-none">❌ ' + lcEsc(e.message || 'Gagal terhubung') + '</div></div>';
+      })
+      .getWtpVendorData(userData.unit);
+  }
+}
+
+/* ── RENDER UTAMA (dipakai unit & HO) ── */
+function renderVendor(){
+  var el = document.getElementById('wv-body');
+  if(!el || !wvCtx || !wvCtx.visits) return;
+  if(wvChart){ try{ wvChart.destroy(); }catch(e){} wvChart = null; }
+  var c = wvCtx, vs = c.visits;
+
+  if(!vs.length){
+    el.innerHTML = '<div class="ef-card"><div class="ef-none"><span style="font-size:22px;">⚠️</span><span>Belum ada data kunjungan vendor WTP untuk unit ini.</span></div></div>';
+    return;
+  }
+  if(c.idx >= vs.length) c.idx = 0;
+  var v = vs[c.idx], h = '';
+  var intStd = (c.int && c.int.status === 'success') ? c.int.std : null;
+  var extStd = (c.ext && c.ext.status === 'success') ? c.ext.std : null;
+
+  /* hero */
+  h += '<div class="mp-hero" style="margin:0 16px 14px;">' +
+    '<span class="bub" style="left:14%;animation-delay:0s"></span><span class="bub" style="left:60%;animation-delay:1.2s;width:6px;height:6px"></span>' +
+    '<div class="mp-hero-ico">' + MP_ICO.vendor + '</div>' +
+    '<div class="mp-hero-tx"><p class="mp-hero-l">Kunjungan Vendor WTP</p>' +
+      '<div class="mp-hero-n"><b>' + vs.length + '</b><span>kunjungan tercatat</span></div>' +
+      '<p class="mp-hero-h" style="margin-top:8px;">' + lcEsc(v.perusahaan || 'Vendor') + ' · ' + fmtDate(v.tanggal) + '</p></div></div>';
+
+  /* pilih tanggal kunjungan */
+  h += '<div class="period-tabs" style="padding:0 16px 12px;">' + vs.map(function(x, i){
+    return '<button class="period-tab' + (i === c.idx ? ' active' : '') + '" onclick="wvSetIdx(' + i + ')">' + fmtDate(x.tanggal) + '</button>';
+  }).join('') + '</div>';
+
+  /* eksternal / water treatment plant */
+  var et = '';
+  WV_EXT_ITEMS.forEach(function(it){
+    var val = v.ext[it.k];
+    if(val == null) return;                     // kosong / demin 0 → disembunyikan
+    var p = wvExtParam(it.z);
+    et += wvTile(it.t, val, p ? wvC(p.last, extStd) : '');
+  });
+  if(et || v.ext.rekom){
+    h += '<div class="ef-card"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-droplet"></i></div>' +
+      '<div><div class="ef-card-t">Air Eksternal (WTP)</div><div class="ef-card-s">Hasil ukur vendor · ' + fmtDate(v.tanggal) + '</div></div></div>' +
+      (et ? '<div class="wv-g2">' + et + '</div>' : '') +
+      (v.ext.rekom ? '<div class="ef-box rek"><p>💡 Rekomendasi Vendor</p>' + lcEsc(v.ext.rekom).replace(/\n/g, '<br>') + '</div>' : '') +
+      '</div>';
+  }
+
+  /* boiler */
+  var b = null, bIdx = 0;
+  if(v.boilers.length){
+    if(c.tab >= v.boilers.length) c.tab = 0;
+    bIdx = c.tab; b = v.boilers[bIdx];
+
+    h += '<div class="period-tabs" style="padding:0 16px 10px;">' + v.boilers.map(function(x, i){
+      return '<button class="period-tab' + (i === bIdx ? ' active' : '') + '" onclick="wvSetTab(' + i + ')">' + wvBLabel(c.unit, x) + '</button>';
+    }).join('') + '</div>';
+
+    var pt = '';
+    WV_PARAMS_JS.forEach(function(lbl, i){
+      var val = b.vals[i];
+      if(val == null) return;
+      var ip = (i < 7) ? wvIntParam(b, bIdx, lbl) : null;
+      pt += wvTile(lbl, val, ip ? wvC(ip.last, intStd) : '');
+    });
+    h += '<div class="ef-card"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-fire-flame-curved"></i></div>' +
+      '<div><div class="ef-card-t">' + wvBLabel(c.unit, b) + ' · Air Boiler</div><div class="ef-card-s">Chip "Int" = % pemenuhan standar WTP Internal (bulan terakhir)</div></div></div>' +
+      (pt ? '<div class="wv-g3">' + pt + '</div>' : '<div class="ef-none">Tidak ada nilai parameter.</div>');
+
+    /* dosis kimia */
+    var ppm = '', dos = '';
+    WV_PPM_ITEMS.forEach(function(it){ if(b.ppm[it.k] != null) ppm += wvTile(it.t + ' (ppm)', b.ppm[it.k]); });
+    if(b.dose.o2 != null)    dos += wvTile('Oxygen Scavenger (L/jam)', b.dose.o2);
+    if(b.dose.other != null) dos += wvTile('Scale Inh. + Alk. Booster + Sludge Disp. (L/jam)', b.dose.other);
+    if(ppm) h += '<p class="wv-sub">Rekomendasi Dosis Kimia (ppm)</p><div class="wv-g2">' + ppm + '</div>';
+    if(dos) h += '<p class="wv-sub">Dosing Aktual (liter/jam)</p><div class="wv-g2">' + dos + '</div>';
+    if(b.rekom) h += '<div class="ef-box rek"><p>💡 Rekomendasi Operasional &amp; Perawatan</p>' + lcEsc(b.rekom).replace(/\n/g, '<br>') + '</div>';
+    h += '</div>';
+
+    /* tren antar kunjungan */
+    var asc = vs.slice().reverse();
+    function vbOf(vis){ var r = null; vis.boilers.forEach(function(x){ if(wvSame(c.unit, x, b)) r = x; }); return r; }
+    var avail = WV_PARAMS_JS.filter(function(p, i){
+      return asc.some(function(vis){ var x = vbOf(vis); return x && x.vals[i] != null; });
+    });
+    if(avail.length){
+      if(!c.param || avail.indexOf(c.param) === -1) c.param = avail[0];
+      h += '<div class="ef-card"><div class="ef-card-h"><div class="ef-card-ico"><i class="fa-solid fa-chart-line"></i></div>' +
+        '<div><div class="ef-card-t">Tren Antar Kunjungan</div><div class="ef-card-s">' + boilerLabelFix(c.unit, b.no) + '</div></div></div>' +
+        '<div class="period-tabs" style="margin-bottom:10px;">' + avail.map(function(p){
+          return '<button class="period-tab' + (p === c.param ? ' active' : '') + '" onclick="wvSetParam(\'' + p + '\')">' + p + '</button>';
+        }).join('') + '</div>' +
+        '<div style="height:190px;position:relative;"><canvas id="wv-trend"></canvas></div></div>';
+    }
+
+    /* perbandingan Vendor vs Internal */
+    var rows = '', rekInt = '';
+    WV_PARAMS_JS.slice(0, 7).forEach(function(lbl, i){
+      var val = b.vals[i], ip = wvIntParam(b, bIdx, lbl);
+      if(val == null && !ip) return;
+      var st = '<span style="color:#cbd5e1;">—</span>';
+      if(ip && ip.last != null && intStd != null){
+        var below = ip.last < intStd;
+        st = wvChip2(below);
+        if(below && ip.rekom) rekInt += '<b>' + lbl + ':</b> ' + lcEsc(ip.rekom) + '<br>';
+      }
+      rows += '<tr><td>' + lbl + '</td><td style="font-weight:800;color:#0077B6;">' + (val != null ? pbFmt(val) : '—') + '</td>' +
+        '<td style="font-weight:700;">' + (ip && ip.last != null ? ip.last.toFixed(1) + '%' : '—') + '</td><td>' + st + '</td></tr>';
+    });
+    if(rows){
+      h += '<div class="ef-card" style="padding:0;overflow:hidden;"><div style="padding:14px 16px 10px;">' +
+        '<div class="ef-card-t">Vendor vs WTP Internal · ' + boilerLabelFix(c.unit, b.no) + '</div>' +
+        '<div class="ef-card-s">Vendor = nilai ukur · Internal = % pemenuhan standar' + (intStd != null ? ' (min. ' + intStd.toFixed(1) + '%)' : '') + '</div></div>' +
+        '<div style="overflow-x:auto;"><table class="wv-tb"><thead><tr><th style="text-align:left;">Parameter</th><th>Vendor</th><th>Internal</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        (rekInt ? '<div class="ef-box ket" style="margin:12px 16px 14px;"><p>Rekomendasi WTP Internal</p>' + rekInt + '</div>' : '') + '</div>';
+    }
+  }
+
+  /* perbandingan eksternal */
+  var erows = '';
+  WV_EXT_ITEMS.forEach(function(it){
+    var val = v.ext[it.k], p = wvExtParam(it.z);
+    if(val == null && !(p && p.last != null)) return;
+    if(it.k === 'demin' && val == null) return;
+    var st = '<span style="color:#cbd5e1;">—</span>';
+    if(p && p.last != null && extStd != null) st = wvChip2(p.last < extStd);
+    erows += '<tr><td>' + it.t + '</td><td style="font-weight:800;color:#0077B6;">' + (val != null ? pbFmt(val) : '—') + '</td>' +
+      '<td style="font-weight:700;">' + (p && p.last != null ? p.last.toFixed(1) + '%' : '—') + '</td><td>' + st + '</td></tr>';
+  });
+  if(erows){
+    h += '<div class="ef-card" style="padding:0;overflow:hidden;"><div style="padding:14px 16px 10px;">' +
+      '<div class="ef-card-t">Vendor vs WTP Eksternal</div>' +
+      '<div class="ef-card-s">Vendor = nilai ukur · Eksternal = % pemenuhan standar' + (extStd != null ? ' (min. ' + extStd.toFixed(1) + '%)' : '') + '</div></div>' +
+      '<div style="overflow-x:auto;"><table class="wv-tb"><thead><tr><th style="text-align:left;">Parameter</th><th>Vendor</th><th>Eksternal</th><th>Status</th></tr></thead><tbody>' + erows + '</tbody></table></div></div>';
+  }
+
+  el.innerHTML = h;
+
+  /* gambar grafik tren */
+  var cv = document.getElementById('wv-trend');
+  if(cv && b){
+    var asc2 = vs.slice().reverse(), pi = WV_PARAMS_JS.indexOf(c.param);
+    var labels = asc2.map(function(x){ return wvShort(x.tanggal); });
+    var data = asc2.map(function(vis){
+      var r = null; vis.boilers.forEach(function(x){ if(wvNo(x.no) === wvNo(b.no)) r = x; });
+      return r ? r.vals[pi] : null;
+    });
+    wvChart = pbMakeChart(cv, labels, [{ name:c.param, color:'#0077B6', data:data }]);
+  }
+}
+
+/* ═══ HEAD OFFICE ═══ */
+var _hoWvCache = null;
+
+HO_TILES[2].it.push({ k:'wv', t:'WTP Vendor', s:MP_ICO.vendor });
+HO_SEC.wv = { t:'WTP Vendor', id:'ho-wv-section', c:'ho-assess-wrap',
+  run:function(){ if(_hoWvCache) renderHOVendor(_hoWvCache); else loadHOVendor(true); } };
+
+function loadHOVendor(force){
+  if(!force && _hoWvCache && _hoWvCache.status === 'success') return;
+  google.script.run
+    .withSuccessHandler(function(d){
+      _hoWvCache = d; hoRefreshDots();
+      if(document.getElementById('ho-wv-section')) renderHOVendor(d);
+    })
+    .withFailureHandler(function(e){
+      _hoWvCache = { status:'error', message:(e && e.message) || 'Gagal terhubung' };
+      if(document.getElementById('ho-wv-section')) renderHOVendor(_hoWvCache);
+    })
+    .getWtpVendorSummaryHO();
+}
+
+/* titik merah di tile HO: pabrik belum / >90 hari tidak dikunjungi */
+var _wvHoCounts = hoCounts;
+hoCounts = function(){
+  var c = _wvHoCounts();
+  if(_hoWvCache && _hoWvCache.status === 'success') c.wv = (_hoWvCache.belum || []).length + (_hoWvCache.stale || []).length;
+  return c;
+};
+/* prefetch otomatis saat dashboard HO dirender */
+var _wvRenderHO = renderHODashboard;
+renderHODashboard = function(res){ _wvRenderHO.apply(this, arguments); loadHOVendor(false); };
+
+function renderHOVendor(d){
+  var s = document.getElementById('ho-wv-section'); if(!s) return;
+  var head = '<div class="hx-head"><div><p class="hx-t">WTP Vendor</p><p class="hx-s">Kunjungan terakhir per pabrik · klik pabrik untuk detail &amp; perbandingan</p></div></div>';
+  if(!d || d.status !== 'success'){
+    s.innerHTML = head + '<div class="ef-none">❌ ' + lcEsc((d && d.message) || 'Data belum tersedia') +
+      '<br><small>Pastikan Apps Script sudah di-Deploy ulang (New version).</small></div>';
+    return;
+  }
+  var items = d.items || [], belum = d.belum || [], stale = d.stale || [];
+  var baru = items.length - stale.length;
+  var total = items.length + belum.length, pct = total ? Math.round(baru / total * 100) : 0;
+
+  var rows = items.map(function(it){
+    var old = it.hari > 90;
+    return '<div class="hx-li hm-searchable-row" onclick="hoWvUnit(\'' + it.unit + '\')">' +
+      '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(it.unit) + '</div>' +
+      '<div class="hx-li-d">' + fmtDate(it.tanggal) + ' · ' + lcEsc(it.perusahaan || '—') + ' · ' + it.count + ' kunjungan</div></div>' +
+      '<span class="badge ' + (old ? 'b-red' : 'b-green') + '">' + it.hari + ' hari</span><span style="color:#cbd5e1;">›</span></div>';
+  }).join('') || '<p style="color:#94a3b8;font-size:13px;padding:10px 0;">Belum ada data kunjungan.</p>';
+
+  var bl = belum.length
+    ? '<p class="hx-sub" style="color:#dc2626;margin-top:16px;">Belum pernah dikunjungi (' + belum.length + ')</p><div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+      belum.map(function(u){ return '<span class="badge b-red hm-searchable-row">' + lcEsc(u) + '</span>'; }).join('') + '</div>'
+    : '';
+
+  s.innerHTML = head +
+    '<div class="hx-row"><div class="hx-ring" style="cursor:default;"><canvas id="ho-wv-donut"></canvas>' +
+      '<div class="hx-ring-c"><b>' + pct + '%</b><span>≤ 90 hari</span></div></div>' +
+      '<div class="hx-stats">' +
+        '<div class="hx-st" style="cursor:default;"><span class="hx-dot" style="background:#00B4D8"></span><span class="hx-st-l">Kunjungan ≤ 90 hari</span><span class="hx-st-n" style="color:#0077B6">' + baru + '</span></div>' +
+        '<div class="hx-st" style="cursor:default;"><span class="hx-dot" style="background:#f5be6e"></span><span class="hx-st-l">Lebih dari 90 hari</span><span class="hx-st-n" style="color:#b45309">' + stale.length + '</span></div>' +
+        '<div class="hx-st" style="cursor:default;"><span class="hx-dot" style="background:#ee7b87"></span><span class="hx-st-l">Belum pernah</span><span class="hx-st-n" style="color:#dc2626">' + belum.length + '</span></div>' +
+      '</div></div><div class="hx-sep"></div>' +
+    hmSearchBarHtml('ho-wv-list', 'Cari pabrik / vendor...') +
+    '<div id="ho-wv-list">' + rows + '</div>' + bl;
+
+  setTimeout(function(){
+    var cv = document.getElementById('ho-wv-donut'); if(!cv) return;
+    if(Chart.getChart && Chart.getChart(cv)) Chart.getChart(cv).destroy();
+    new Chart(cv.getContext('2d'), { type:'doughnut',
+      data:{ datasets:[{ data: total ? [baru, stale.length, belum.length] : [1],
+        backgroundColor: total ? ['#00B4D8','#f5be6e','#ee7b87'] : ['#e2e8f0'],
+        borderWidth:0, borderRadius:12, spacing: total ? 3 : 0 }] },
+      options:{ cutout:'70%', maintainAspectRatio:true, events:[], plugins:{ legend:{display:false}, tooltip:{enabled:false} }, animation:{duration:700} } });
+  }, 80);
+}
+
+/* HO: detail 1 pabrik (vendor + internal + eksternal untuk perbandingan) */
+function hoWvUnit(unit){
+  hoOpenPage('Vendor · ' + unit, 'Head Office', '<div id="wv-body">' + HO_SPIN + '</div>', 'hoWvBack()');
+  wvCtx = { unit:unit, visits:null, int:null, ext:null, idx:0, tab:0, param:null };
+  function alive(){ return wvCtx && wvCtx.unit === unit; }
+  google.script.run
+    .withSuccessHandler(function(r){ if(!alive()) return; wvCtx.visits = (r && r.visits) || []; renderVendor(); })
+    .withFailureHandler(function(e){ var el = document.getElementById('wv-body'); if(el) el.innerHTML = '<div class="ef-none">❌ ' + lcEsc(e.message || '') + '</div>'; })
+    .getWtpVendorData(unit);
+  google.script.run
+    .withSuccessHandler(function(r){ if(!alive()) return; wvCtx.int = wtpFixLabels(r, unit); renderVendor(); })
+    .withFailureHandler(function(){})
+    .getWtpZmdData(unit);
+  google.script.run
+    .withSuccessHandler(function(r){ if(!alive()) return; wvCtx.ext = r; renderVendor(); })
+    .withFailureHandler(function(){})
+    .getWtpZmd9Data(unit);
+}
+function hoWvBack(){ wvCtx = null; closeMenuPages(); hoOpenSection('wv'); }
 </script>
 </body>
 </html>
