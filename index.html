@@ -1206,6 +1206,51 @@
 .sb-card.due .sb-btn{background:linear-gradient(135deg,#d97706,#f59e0b);}
 .sb-over td{background:#fee2e2!important;color:#b91c1c!important;font-weight:700;}
 
+/* ── HEATLOSS: HASIL ANALISA THERMAL (HLA) ── */
+.hla-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px;}
+.hla-empty{padding:18px 14px;text-align:center;font-size:12px;color:#64748b;background:white;border-radius:14px;line-height:1.5;}
+.hla-item{display:block;width:100%;text-align:left;background:white;border:none;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow-sm);cursor:pointer;font-family:inherit;}
+.hla-item:active{transform:scale(.98);}
+.hla-item-top{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--text-1);}
+.hla-src{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--primary-light);color:var(--primary-dark);}
+.hla-item-sub{font-size:11px;color:#64748b;margin:3px 0 8px;}
+.hla-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.hla-chip{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:99px;}
+.hla-c-hl{background:#fee2e2;color:#b91c1c;} .hla-c-wa{background:#fef3c7;color:#b45309;}
+.hla-c-ok{background:#dcfce7;color:#15803d;} .hla-c-na{background:#e2e8f0;color:#475569;}
+.hla-modal{position:fixed;inset:0;z-index:9600;background:white;display:none;flex-direction:column;}
+.hla-modal.open{display:flex;}
+.hla-mh{padding:max(14px,env(safe-area-inset-top)) 16px 12px;background:var(--primary-dark);color:white;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.hla-mb{flex:1;overflow:auto;background:#f0f8ff;-webkit-overflow-scrolling:touch;}
+.hla-sumbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;background:white;border-bottom:1px solid var(--border);}
+.hla-link{margin-left:auto;font-size:11px;font-weight:700;color:var(--primary);text-decoration:none;}
+.hla-retrybtn{display:none;border:none;border-radius:8px;background:#334155;color:white;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;}
+.hla-tbl{border-collapse:collapse;width:100%;min-width:560px;background:white;font-size:11px;}
+.hla-tbl th{position:sticky;top:0;z-index:2;background:#bfdbfe;color:#1e3a8a;font-weight:700;padding:7px 6px;border:1px solid #cbd5e1;}
+.hla-tbl td{border:1px solid #cbd5e1;padding:4px;text-align:center;vertical-align:middle;}
+.hla-area{font-weight:700;background:#f8fafc;}
+.hla-ph{width:98px;}
+.hla-ph img{width:92px;height:auto;display:block;margin:0 auto;border-radius:6px;cursor:zoom-in;}
+.hla-ld{font-size:10px;color:#94a3b8;}
+.hla-an{text-align:left !important;font-size:11.5px;font-weight:600;line-height:1.45;min-width:150px;}
+.hla-an-hl{background:#fef2f2;color:#b91c1c;} .hla-an-wa{background:#fffbeb;color:#b45309;}
+.hla-an-ok{background:#f0fdf4;color:#15803d;} .hla-an-na{background:#f1f5f9;color:#475569;}
+#hla-zoom{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:12px;}
+#hla-zoom img{max-width:100%;max-height:100%;border-radius:8px;}
+.hla-status{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9400;display:none;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-size:12px;font-weight:600;color:white;box-shadow:0 8px 24px rgba(0,0,0,.25);}
+.hla-st-run{background:#0f172a;} .hla-st-ok{background:#15803d;} .hla-st-warn{background:#b45309;} .hla-st-err{background:#b91c1c;}
+.hla-st-btn{border:none;border-radius:8px;background:white;color:#0f172a;font-size:11px;font-weight:800;padding:6px 12px;cursor:pointer;}
+.hla-st-x{border:none;background:none;color:white;font-size:20px;cursor:pointer;line-height:1;}
+@media (max-width:520px){
+  .hla-tbl{min-width:0;font-size:10px;}
+  .hla-tbl th{padding:6px 3px;font-size:10px;}
+  .hla-tbl td{padding:3px;}
+  .hla-ph{width:80px;}
+  .hla-ph img{width:76px;}
+  .hla-an{font-size:10.5px;min-width:0;}
+}
+/* ── /HLA ── */
+
 /* ── HEATLOSS FORM (isi manual) ── */
 .hlf-modal{position:fixed;inset:0;z-index:9500;background:white;display:none;flex-direction:column;font-family:'Poppins',sans-serif;}
 .hlf-modal.open{display:flex;}
@@ -2484,9 +2529,31 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
     </button>
     <p class="section-label">Baseline · Masa Aktif 4 Bulan</p>
     <div id="hl-cards" class="space-y-3"></div>
+    <div class="hla-head"><p class="section-label" style="margin:0;">Riwayat Analisa dan Rekomendasi</p></div>
+    <div id="hla-list"></div>
   </div>
   
 </div>
+
+<!-- ===== HASIL ANALISA THERMAL HEATLOSS ===== -->
+<div id="hla-status" class="hla-status"></div>
+<div id="hla-modal" class="hla-modal">
+  <div class="hla-mh">
+    <div style="min-width:0;">
+      <p id="hla-title" style="font-size:15px;font-weight:800;margin:0;">—</p>
+      <p id="hla-sub" style="font-size:11.5px;opacity:.85;margin:2px 0 0;">—</p>
+    </div>
+    <button onclick="hlaCloseDetail()" style="background:none;border:none;color:white;font-size:26px;cursor:pointer;">&times;</button>
+  </div>
+  <div class="hla-mb">
+    <div class="hla-sumbar">
+      <span id="hla-sum" style="display:contents;"></span>
+      <button id="hla-retry" class="hla-retrybtn" onclick="hlaRetry(this)">Analisa Ulang</button>
+    </div>
+    <div id="hla-body"></div>
+  </div>
+</div>
+<div id="hla-zoom" onclick="this.style.display='none'"><img alt=""></div>
 
 <!-- ===== MODAL UPDATE HEATLOSS ===== -->
 <div id="modal-hl-update" class="modal-bs">
@@ -7018,6 +7085,316 @@ function openRiksaModalForCurrentBoiler(){
    HEATLOSS PAGE
    ═══════════════════════════════════════ */
 var hlUpdateTarget=null,hlSelectedFile=null;
+/* ═══════════════════════════════════════════════════════════════
+   HEATLOSS — HASIL ANALISA THERMAL IMAGER (HLA)
+   Alur: file diupload/form → foto diekstrak → AI baca foto → kode putuskan
+         → tersimpan (Drive + Sheet) → tampil sebagai daftar + tabel
+   ═══════════════════════════════════════════════════════════════ */
+var HLA = { list:[], listAt:0, cache:{}, busy:false };
+var HLA_CHUNK = 6;   // foto per panggilan server; beberapa panggilan berjalan paralel
+
+function hlaEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function hlaCall(fn){
+  var args = Array.prototype.slice.call(arguments,1);
+  return new Promise(function(resolve,reject){
+    var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    r[fn].apply(r,args);
+  });
+}
+
+/* ── Foto: ubah ukuran → JPEG dataURL ── */
+function hlaLoadImg(src){
+  return new Promise(function(res,rej){ var im=new Image(); im.onload=function(){res(im);}; im.onerror=function(){rej(new Error('Gambar rusak'));}; im.src=src; });
+}
+async function hlaResize(src, minW, maxW, q){
+  var im = await hlaLoadImg(src);
+  var w0 = im.naturalWidth || im.width, h0 = im.naturalHeight || im.height;
+  var w = Math.max(minW||0, Math.min(w0, maxW));
+  var h = Math.round(h0 * w / w0);
+  var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  var cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0,0,w,h);
+  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+  cx.drawImage(im,0,0,w,h);
+  return cv.toDataURL('image/jpeg', q);
+}
+function hlaBufToUrl(m){
+  var ext = String(m.extension||'jpeg').toLowerCase();
+  if(['jpeg','jpg','png','gif','webp'].indexOf(ext)===-1) return null;
+  var blob = new Blob([m.buffer], {type:'image/'+(ext==='jpg'?'jpeg':ext)});
+  return URL.createObjectURL(blob);
+}
+
+/* ── Pemetaan gambar Excel → baris (pakai titik tengah gambar, sama seperti validator) ── */
+function hlaMapImages(wb, ws){
+  var n = HEATLOSS_FORM_ROWS.length;
+  var slots = HEATLOSS_FORM_ROWS.map(function(r){ return {no:r.no, area:r.area, posisi:r.posisi, ori:null, thermal:null}; });
+  var imgs = []; try{ imgs = ws.getImages() || []; }catch(e){ console.warn('getImages gagal',e); }
+  imgs.forEach(function(im){
+    var r = im.range; if(!r || !r.tl) return;
+    var c0=r.tl.col, r0=r.tl.row, c1=r.br?r.br.col:c0, r1=r.br?r.br.row:r0;
+    var cc = Math.floor((c0+c1)/2), rr = Math.floor((r0+r1)/2);   // 0-based
+    var idx = rr + 1 - HLT.firstDataRow;
+    if(idx<0 || idx>=n) return;
+    var media = wb.getImage(im.imageId); if(!media) return;
+    if(cc===3 && !slots[idx].ori) slots[idx].ori = media;
+    else if(cc===4 && !slots[idx].thermal) slots[idx].thermal = media;
+  });
+  return slots;
+}
+async function hlaExtractXlsx(file){
+  var wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(await file.arrayBuffer());
+  var ws = wb.worksheets[0]; if(!ws) throw new Error('Sheet kosong');
+  var slots = hlaMapImages(wb, ws);
+  var rows = [];
+  for(var i=0;i<slots.length;i++){
+    var s = slots[i], u1 = s.ori ? hlaBufToUrl(s.ori) : null, u2 = s.thermal ? hlaBufToUrl(s.thermal) : null;
+    var row = {no:s.no, area:s.area, posisi:s.posisi, ori:'', thermal:''};
+    try{
+      if(u1) row.ori     = await hlaResize(u1, 0,   560, 0.75);
+      if(u2){
+        row.thermal = await hlaResize(u2, 640, 800, 0.82);   // untuk disimpan (kecil)
+        row.hi      = await hlaResize(u2, 960, 1400, 0.88);  // khusus analisa AI (tajam), tidak ikut disimpan
+      }
+    }catch(e){ console.warn('resize gagal baris',s.no,e); }
+    if(u1) URL.revokeObjectURL(u1); if(u2) URL.revokeObjectURL(u2);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/* ── Bar status (non-blocking) ── */
+function hlaStatus(kind, html, actionLabel, actionFn){
+  var el = document.getElementById('hla-status');
+  if(!el){ return; }
+  clearTimeout(el._t);
+  el.style.display = 'flex';
+  el.className = 'hla-status hla-st-'+kind;
+  el.innerHTML = '<span style="flex:1;">'+html+'</span>' +
+    (actionLabel ? '<button class="hla-st-btn" id="hla-st-act">'+actionLabel+'</button>' : '') +
+    '<button class="hla-st-x" onclick="document.getElementById(\'hla-status\').style.display=\'none\'">&times;</button>';
+  if(actionLabel){ document.getElementById('hla-st-act').onclick = actionFn; }
+  if(kind!=='run') el._t = setTimeout(function(){ el.style.display='none'; }, 30000);
+}
+
+/* ── Pipeline utama: foto → analisa → simpan ── */
+async function hlaPipeline(ctx){
+  if(HLA.busy){ showToast('Analisa thermal sebelumnya masih berjalan…'); return; }
+  HLA.busy = true;
+  try{
+    var rows = ctx.rows;
+    var withPhoto = rows.filter(function(r){ return r.thermal; });
+    if(!withPhoto.length){
+      hlaStatus('warn','Foto thermal tidak ditemukan di file ini, jadi tidak ada yang dianalisa. Pakai <b>Insert &gt; Picture</b> (bukan "Place in Cell") atau isi lewat Form di aplikasi.');
+      HLA.busy = false; return;
+    }
+        // 1) analisa: semua potongan jalan bersamaan
+    var hasil = {}, selesai = 0, tugas = [];
+    for(var i=0;i<withPhoto.length;i+=HLA_CHUNK){
+      tugas.push(withPhoto.slice(i,i+HLA_CHUNK).map(function(r){ return {no:r.no, area:r.area, posisi:r.posisi, thermal:r.hi||r.thermal}; }));
+    }
+    hlaStatus('run','🌡️ Menganalisa foto thermal… 0/'+withPhoto.length);
+    await Promise.all(tugas.map(function(chunk){
+      return hlaCall('analisaThermalHeatloss', JSON.stringify({items:chunk}))
+        .then(function(res){ if(res && res.success) res.results.forEach(function(o){ hasil[o.no] = o; }); })
+        .catch(function(e){ console.warn('[HLA] analisa gagal', e); })
+        .then(function(){ selesai += chunk.length; hlaStatus('run','🌡️ Menganalisa foto thermal… '+selesai+'/'+withPhoto.length); });
+    }));
+    rows.forEach(function(r){ delete r.hi; });   // foto tajam tidak ikut disimpan
+    // 2) gabungkan
+    rows.forEach(function(r){
+      var h = hasil[r.no];
+      if(!r.thermal){ r.status='KOSONG'; r.tmax=''; r.analisa='Tidak ada foto thermal.'; r.raw=null; return; }
+      if(h){ r.status=h.status; r.tmax=h.tmax; r.analisa=h.text; r.raw=h.raw; }
+      else { r.status='NA'; r.tmax=''; r.analisa='Analisa otomatis belum berhasil; gunakan tombol Analisa Ulang.'; r.raw=null; }
+    });
+    // 3) simpan
+    hlaStatus('run','💾 Menyimpan hasil analisa & foto…');
+    var meta = { pabrik: ctx.pabrik, boiler: ctx.boiler, tanggal: ctx.tanggal, sumber: ctx.sumber,
+                 uploaderEmail: userData.email||'', uploaderName: userData.name||'', fileUrl: ctx.fileUrl||'' };
+    var init = await hlaCall('simpanHeatlossHasil', JSON.stringify(Object.assign({mode:'init'}, meta)));
+    if(!init || !init.success) throw new Error((init&&init.message)||'Gagal menyiapkan penyimpanan');
+    var bagian = [], tersimpan = 0;
+    for(var s=0;s<rows.length;s+=7) bagian.push(rows.slice(s,s+7));
+    await Promise.all(bagian.map(function(part){
+      return hlaCall('simpanHeatlossHasil', JSON.stringify(Object.assign({mode:'rows', reportId:init.reportId, folderId:init.folderId}, meta, {rows:part})))
+        .then(function(r){
+          if(!r || !r.success) throw new Error((r&&r.message)||'Gagal menyimpan foto');
+          tersimpan += part.length;
+          hlaStatus('run','💾 Menyimpan hasil & foto… '+tersimpan+'/'+rows.length);
+        });
+    }));
+    var fin = await hlaCall('simpanHeatlossHasil', JSON.stringify(Object.assign({mode:'finish', reportId:init.reportId, folderId:init.folderId,
+      statuses: rows.map(function(r){ return r.status; })}, meta)));
+    if(!fin || !fin.success) throw new Error((fin&&fin.message)||'Gagal menyelesaikan laporan');
+    var save = { success:true, reportId:init.reportId, ringkas:fin.ringkas };
+    HLA.cache[save.reportId] = {
+      head:{reportId:save.reportId, pabrik:ctx.pabrik, boiler:ctx.boiler, tanggal:ctx.tanggal, sumber:ctx.sumber, uploader:userData.name||userData.email||'', fileUrl:ctx.fileUrl||''},
+      rows: rows.map(function(r){ return {no:r.no,area:r.area,posisi:r.posisi,tmax:r.tmax,status:r.status,analisa:r.analisa,ori:r.ori,thermal:r.thermal,hasOri:!!r.ori,hasThermal:!!r.thermal}; })
+    };
+    HLA.listAt = 0; hlaLoadList(true);
+    var rk = save.ringkas||{};
+    hlaStatus('ok','✅ Hasil analisa tersimpan: <b>'+(rk.heatloss||0)+'</b> heatloss · '+(rk.waspada||0)+' waspada · '+(rk.baik||0)+' baik'+(rk.na?(' · '+rk.na+' tak terbaca'):''),
+      'Lihat', function(){ hlaOpenDetail(save.reportId); });
+  }catch(e){
+    console.error('[HLA]', e);
+    hlaStatus('err','❌ Analisa thermal gagal disimpan: '+hlaEsc(e.message||e)+'. Laporan Anda tetap sudah ter-upload.');
+  }
+  HLA.busy = false;
+}
+
+/* ── Hook: setelah UPLOAD Excel sukses ── */
+function hlaAfterUpload(file, boilerNo, tanggal, res){
+  try{
+    if(!file || !/\.xlsx$/i.test(file.name||'')) return;      // PDF tidak bisa dianalisa (foto tidak bisa diekstrak)
+    var pabrik = String(userData.unit||'');
+    hlaStatus('run','🌡️ Membaca foto dari file Excel…');
+    hlaExtractXlsx(file).then(function(rows){
+      return hlaPipeline({pabrik:pabrik, boiler:boilerNo, tanggal:tanggal, sumber:'UPLOAD', fileUrl:(res&&res.fileUrl)||'', rows:rows});
+    }).catch(function(e){ hlaStatus('err','❌ Foto di file Excel tidak bisa dibaca: '+hlaEsc(e.message||e)); });
+  }catch(e){ console.warn('[HLA] hook upload', e); }
+}
+/* ── Hook: setelah FORM di aplikasi sukses ── */
+function hlaAfterForm(formRows, boilerNo, tanggal, res){
+  try{
+    hlaStatus('run','🌡️ Menyiapkan foto thermal…');
+    (async function(){
+      var rows = [];
+      for(var i=0;i<formRows.length;i++){
+        var f = formRows[i], row = {no:f.no, area:f.area, posisi:f.posisi, ori:'', thermal:''};
+        try{
+          if(f.fotoOriginal) row.ori     = await hlaResize(f.fotoOriginal, 0,   560, 0.75);
+          if(f.fotoThermal){
+            row.thermal = await hlaResize(f.fotoThermal, 640, 800, 0.82);
+            row.hi      = await hlaResize(f.fotoThermal, 960, 1400, 0.88);
+          }
+        }catch(e){ console.warn('[HLA] resize form', f.no, e); }
+        rows.push(row);
+      }
+      await hlaPipeline({pabrik:String(userData.unit||''), boiler:boilerNo, tanggal:tanggal, sumber:'FORM', fileUrl:(res&&res.fileUrl)||'', rows:rows});
+    })().catch(function(e){ hlaStatus('err','❌ '+hlaEsc(e.message||e)); });
+  }catch(e){ console.warn('[HLA] hook form', e); }
+}
+
+/* ── Daftar laporan ── */
+function hlaLoadList(force){
+  var box = document.getElementById('hla-list'); if(!box || !userData) return;
+  if(!force && HLA.list.length && Date.now()-HLA.listAt < 20000){ hlaRenderList(); return; }
+  if(!HLA.list.length) box.innerHTML = '<div class="hla-empty">Memuat riwayat…</div>';
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(res && res.success){ HLA.list = res.list||[]; HLA.listAt = Date.now(); hlaRenderList(); }
+      else box.innerHTML = '<div class="hla-empty">'+hlaEsc((res&&res.message)||'Gagal memuat riwayat')+'</div>';
+    })
+    .withFailureHandler(function(){ box.innerHTML = '<div class="hla-empty">Gagal memuat riwayat. Cek koneksi.</div>'; })
+    .getHeatlossHasilList(userData.email||'');
+}
+function hlaChip(cls, n, label){
+  return n ? '<span class="hla-chip hla-c-'+cls+'">'+n+' '+label+'</span>' : '';
+}
+function hlaRenderList(){
+  var box = document.getElementById('hla-list'); if(!box) return;
+  if(!HLA.list.length){ box.innerHTML = '<div class="hla-empty">Belum ada hasil analisa. Upload laporan heatloss (Excel) atau isi form di aplikasi, hasilnya otomatis muncul di sini.</div>'; return; }
+  box.innerHTML = HLA.list.map(function(it){
+    return '<button class="hla-item" onclick="hlaOpenDetail(\''+hlaEsc(it.reportId)+'\')">' +
+      '<div class="hla-item-top"><b>'+hlaEsc(boilerLabelFix(it.pabrik,it.boiler))+'</b><span class="hla-src">'+(it.sumber==='FORM'?'Form':'Upload')+'</span></div>' +
+      '<div class="hla-item-sub">'+hlaEsc(it.pabrik)+' · Laporan '+fmtDate(it.tanggal)+' · oleh '+hlaEsc(it.uploader||'—')+'</div>' +
+      '<div class="hla-chips">'+hlaChip('hl',it.heatloss,'heatloss')+hlaChip('wa',it.waspada,'waspada')+hlaChip('ok',it.baik,'baik')+hlaChip('na',it.na,'tak terbaca')+'</div>' +
+    '</button>';
+  }).join('');
+}
+
+/* ── Detail: tabel + foto ── */
+function hlaCloseDetail(){ document.getElementById('hla-modal').classList.remove('open'); }
+function hlaZoom(src){
+  if(!src) return;
+  var z = document.getElementById('hla-zoom');
+  z.querySelector('img').src = src; z.style.display = 'flex';
+}
+function hlaStatusCls(s){ return s==='HEATLOSS'?'hl':s==='WASPADA'?'wa':s==='BAIK'?'ok':'na'; }
+function hlaRenderDetail(rep){
+  var h = rep.head, rows = rep.rows;
+  HLA.cur = h.reportId;
+  document.getElementById('hla-title').textContent = boilerLabelFix(h.pabrik,h.boiler)+' · '+h.pabrik;
+  document.getElementById('hla-sub').textContent = 'Laporan '+fmtDate(h.tanggal)+' · '+(h.sumber==='FORM'?'Form aplikasi':'Upload Excel')+' · '+(h.uploader||'—');
+  var c = {HEATLOSS:0,WASPADA:0,BAIK:0,NA:0};
+  rows.forEach(function(r){ if(c[r.status]!=null) c[r.status]++; });
+  document.getElementById('hla-sum').innerHTML =
+    hlaChip('hl',c.HEATLOSS,'heatloss')+hlaChip('wa',c.WASPADA,'waspada')+hlaChip('ok',c.BAIK,'baik')+hlaChip('na',c.NA,'tak terbaca')+
+    (h.fileUrl?'<a class="hla-link" href="'+hlaEsc(h.fileUrl)+'" target="_blank" rel="noopener">Buka file laporan ↗</a>':'');
+  document.getElementById('hla-retry').style.display = c.NA ? 'inline-block' : 'none';
+  document.getElementById('hla-retry').dataset.rid = h.reportId;
+
+  var html = '<table class="hla-tbl"><thead><tr><th>No</th><th>Area</th><th>Posisi</th><th>Original Foto</th><th>Foto Thermal Awal</th><th>Analisa dan Rekomendasi</th></tr></thead><tbody>';
+  for(var i=0;i<rows.length;i++){
+    var r = rows[i], span = 1;
+    if(i===0 || rows[i-1].area!==r.area){ while(i+span<rows.length && rows[i+span].area===r.area) span++; }
+    var first = (i===0 || rows[i-1].area!==r.area);
+    html += '<tr><td>'+r.no+'</td>' + (first?'<td rowspan="'+span+'" class="hla-area">'+hlaEsc(r.area)+'</td>':'') +
+      '<td>'+hlaEsc(r.posisi||'')+'</td>' +
+      '<td class="hla-ph" id="hla-ph-o-'+r.no+'">'+(r.ori?'<img src="'+r.ori+'" onclick="hlaZoom(this.src)">':(r.hasOri?'<span class="hla-ld">memuat…</span>':'—'))+'</td>' +
+      '<td class="hla-ph" id="hla-ph-t-'+r.no+'">'+(r.thermal?'<img src="'+r.thermal+'" onclick="hlaZoom(this.src)">':(r.hasThermal?'<span class="hla-ld">memuat…</span>':'—'))+'</td>' +
+      '<td class="hla-an hla-an-'+hlaStatusCls(r.status)+'"'+(HLA.canEdit?' onclick="hlaEditRow('+r.no+')" style="cursor:pointer;"':'')+'>'+hlaEsc(r.analisa||'')+
+        (HLA.canEdit
+          ? '<div style="margin-top:4px;font-size:10px;font-weight:700;opacity:.7;">'+(r.diedit?'✏️ Diedit manual'+(r.editor?' · '+hlaEsc(r.editor):''):'✏️ Ketuk untuk edit')+'</div>'
+          : (r.diedit ? '<div style="margin-top:4px;font-size:10px;font-weight:700;opacity:.7;">✏️ Dikoreksi HO</div>' : ''))+
+      '</td></tr>';
+  }
+  document.getElementById('hla-body').innerHTML = html + '</tbody></table>';
+}
+function hlaFillPhotos(reportId, rows){
+  var need = rows.filter(function(r){ return (r.hasOri&&!r.ori)||(r.hasThermal&&!r.thermal); }).map(function(r){ return r.no; });
+  for(var i=0;i<need.length;i+=4){
+    (function(group){
+      google.script.run
+        .withSuccessHandler(function(res){
+          if(!res || !res.success) return;
+          group.forEach(function(no){
+            var f = res.fotos[String(no)]; if(!f) return;
+            var o = document.getElementById('hla-ph-o-'+no), t = document.getElementById('hla-ph-t-'+no);
+            if(o && f.ori)     o.innerHTML = '<img src="'+f.ori+'" onclick="hlaZoom(this.src)">';
+            if(t && f.thermal) t.innerHTML = '<img src="'+f.thermal+'" onclick="hlaZoom(this.src)">';
+            var row = rows.filter(function(x){ return x.no===no; })[0]; if(row){ row.ori=f.ori||row.ori; row.thermal=f.thermal||row.thermal; }
+          });
+        })
+        .withFailureHandler(function(){})
+        .getHeatlossHasilFoto(userData.email||'', reportId, group.join(','));
+    })(need.slice(i,i+4));
+  }
+}
+function hlaOpenDetail(reportId){
+  var m = document.getElementById('hla-modal'); m.classList.add('open');
+  var cached = HLA.cache[reportId];
+  if(cached){ HLA.canEdit = !!cached.canEdit; hlaRenderDetail(cached); hlaFillPhotos(reportId, cached.rows); return; }
+  document.getElementById('hla-title').textContent = 'Memuat…'; document.getElementById('hla-sub').textContent = '';
+  document.getElementById('hla-sum').innerHTML = ''; document.getElementById('hla-body').innerHTML = '<div class="hla-empty">Memuat tabel…</div>';
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(!res || !res.success){ document.getElementById('hla-body').innerHTML = '<div class="hla-empty">'+hlaEsc((res&&res.message)||'Gagal memuat')+'</div>'; return; }
+      HLA.cache[reportId] = res;
+      HLA.canEdit = !!res.canEdit;
+      hlaRenderDetail(res); hlaFillPhotos(reportId, res.rows);
+    })
+    .withFailureHandler(function(){ document.getElementById('hla-body').innerHTML = '<div class="hla-empty">Gagal memuat. Cek koneksi.</div>'; })
+    .getHeatlossHasilDetail(userData.email||'', reportId);
+}
+function hlaRetry(btn){
+  var rid = btn.dataset.rid; if(!rid) return;
+  btn.disabled = true; btn.textContent = 'Menganalisa ulang…';
+  google.script.run
+    .withSuccessHandler(function(res){
+      btn.disabled = false; btn.textContent = 'Analisa Ulang';
+      showToast(res && res.message ? res.message : 'Selesai', 3500);
+      delete HLA.cache[rid]; HLA.listAt = 0; hlaLoadList(true); hlaOpenDetail(rid);
+    })
+    .withFailureHandler(function(e){ btn.disabled=false; btn.textContent='Analisa Ulang'; showToast('❌ '+(e.message||'Gagal')); })
+    .analisaUlangHeatlossHasil(userData.email||'', rid);
+}
+
+/* Muat daftar setiap halaman Heatloss dirender */
+var _hlaRH = renderHeatloss;
+renderHeatloss = function(){ _hlaRH.apply(this, arguments); hlaLoadList(false); };
 
 /* ═══════════════════════════════════════
    FORM MONITORING HEATLOSS
@@ -7511,6 +7888,7 @@ function submitHlfForm(){
           }
           _appCacheTime=Date.now();
           saveLastUploadInfo('heatloss', userData.unit, hlfTarget.boilerNo, tanggal);
+          hlaAfterForm(rows, String(hlfTarget.boilerNo||'').replace(/^boiler\s+/i,'').trim(), tanggal, res);
           closeHlfPreview();
           closeHlFormModal();
           var lbl = boilerLabelFix(userData.unit,hlfTarget.boilerNo);
@@ -8065,6 +8443,7 @@ function submitHlUpdate(){
           }
           _appCacheTime=Date.now();
           saveLastUploadInfo('heatloss',userData.unit,hlUpdateTarget.boilerNo,dateVal);
+          hlaAfterUpload(hlSelectedFile, String(hlUpdateTarget.boilerNo||'').replace(/^boiler\s+/i,'').trim(), dateVal, res);
           closeHlModal();
           showUploadSuccessModal('heatloss',boilerLabel,dateVal);
           renderHeatloss();
@@ -13520,9 +13899,11 @@ function openHOPendingPage(){
     return '<div class="hx-li hm-searchable-row" style="cursor:default;"><div class="hx-li-m">' +
       '<div class="hx-li-n">' + lcEsc(item.pabrik) + ' · ' + tipe + ' · ' + lcEsc(bl) + '</div>' +
       '<div class="hx-li-d">' + lcEsc(item.timestamp) + ' · by ' + lcEsc(item.email || '—') + '</div></div>' +
-      (item.fileUrl
-        ? '<a href="' + item.fileUrl + '" target="_blank" style="padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;background:#0077B6;color:white;text-decoration:none;">Review ›</a>'
-        : '<span style="font-size:11px;color:#94a3b8;">No file</span>') + '</div>';
+      (item.tipe === 'heatloss'
+        ? '<button onclick="hoHlaOpenFor(\'' + String(item.pabrik).replace(/'/g,"\\'") + '\',\'' + String(item.boiler).replace(/'/g,"\\'") + '\',\'' + (item.tglDok || '') + '\',\'' + (item.fileUrl || '') + '\')" style="padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;background:#0077B6;color:white;border:none;cursor:pointer;">Review ›</button>'
+        : item.fileUrl
+          ? '<a href="' + item.fileUrl + '" target="_blank" style="padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;background:#0077B6;color:white;text-decoration:none;">Review ›</a>'
+          : '<span style="font-size:11px;color:#94a3b8;">No file</span>') + '</div>';
   }).join('');
 
   hoOpenPage('Review Dokumen', 'Head Office',
@@ -13812,8 +14193,9 @@ function hoCatRender(type,status){
     var nama=(type==='hl')?boilerLabelFix(it.unit,it.boiler):(type==='riksa')?boilerNoFix(it.unit,it.boiler):it.shift;
     var sisa='';
     if(it.daysLeft!==null&&it.daysLeft!==undefined) sisa=it.daysLeft<0?' · '+Math.abs(it.daysLeft)+'h lalu':' · sisa '+it.daysLeft+'h';
-    return '<div class="hx-li hm-searchable-row" style="cursor:default;"><div class="hx-li-m">'+
-      '<div class="hx-li-n">'+lcEsc(it.unit)+' · '+lcEsc(nama)+'</div>'+
+    var go=(type==='hl')?' onclick="hoHlaOpenFor(\''+String(it.unit).replace(/'/g,"\\'")+'\',\''+String(it.boiler).replace(/'/g,"\\'")+'\',\'\')" style="cursor:pointer;"':' style="cursor:default;"';
+    return '<div class="hx-li hm-searchable-row"'+go+'><div class="hx-li-m">'+
+      '<div class="hx-li-n">'+lcEsc(it.unit)+' · '+lcEsc(nama)+(type==='hl'?' ›':'')+'</div>'+
       '<div class="hx-li-d">'+(it.tgl?'📅 '+fmtDate(it.tgl):'Belum ada tanggal')+(it.expiry?' · ⏰ '+fmtDate(it.expiry):'')+sisa+'</div></div>'+
       '<span class="badge" style="'+HO_CAT_BADGE[it.status]+'">'+HO_CAT_LBL[it.status]+'</span></div>';
   }).join('')||'<p style="color:#94a3b8;font-size:13px;text-align:center;padding:24px 0;">Tidak ada data dengan status ini.</p>';
@@ -14785,6 +15167,151 @@ function hoWvUnit(unit){
     .getWtpZmd9Data(unit);
 }
 function hoWvBack(){ wvCtx = null; closeMenuPages(); hoOpenSection('wv'); }
+
+/* ═══ EDIT MANUAL HASIL ANALISA THERMAL ═══ */
+HLA.cur = ''; HLA.editNo = 0; HLA.dirty = false;
+
+function hlaEditRow(no){
+  if(!HLA.canEdit) return;
+  var rep = HLA.cache[HLA.cur]; if(!rep) return;
+  var r = rep.rows.filter(function(x){ return Number(x.no) === Number(no); })[0]; if(!r) return;
+  HLA.editNo = Number(no); HLA.dirty = false;
+  var old = document.getElementById('hla-edit'); if(old) old.remove();
+  var opt = function(v,l){ return '<option value="'+v+'"'+(r.status===v?' selected':'')+'>'+l+'</option>'; };
+  var inp = 'width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 12px;font-size:14px;font-family:inherit;';
+  var lbl = 'display:block;font-size:11px;font-weight:700;color:#64748b;margin:12px 0 5px;';
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="hla-edit" style="position:fixed;inset:0;z-index:9700;background:rgba(0,4,62,.55);display:flex;align-items:flex-end;justify-content:center;" onclick="if(event.target===this)hlaEditClose()">' +
+      '<div style="background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));">' +
+        '<p style="font-size:16px;font-weight:800;color:#03045e;margin:0;">Edit Analisa · Titik '+r.no+'</p>' +
+        '<p style="font-size:12px;color:#94a3b8;margin:2px 0 0;">'+hlaEsc(r.area)+(r.posisi?' · '+hlaEsc(r.posisi):'')+'</p>' +
+        '<label style="'+lbl+'">Suhu tertinggi (°C) — isi jika angka di foto tidak terbaca</label>' +
+        '<input id="hla-e-t" type="text" inputmode="decimal" autocomplete="off" value="'+(r.tmax!==''&&r.tmax!=null?hlaEsc(r.tmax):'')+'" style="'+inp+'">' +
+        '<label style="'+lbl+'">Status <span style="font-weight:600;">(otomatis mengikuti suhu bila suhu diisi)</span></label>' +
+        '<select id="hla-e-s" style="'+inp+'">'+opt('BAIK','Baik (&lt; 80°C)')+opt('WASPADA','Waspada (80–100°C)')+opt('HEATLOSS','Heatloss (&gt; 100°C)')+opt('NA','Tak terbaca')+'</select>' +
+        '<label style="'+lbl+'">Analisa &amp; rekomendasi <span style="font-weight:600;">(biarkan jika ingin dibuat otomatis dari suhu)</span></label>' +
+        '<textarea id="hla-e-x" rows="5" oninput="HLA.dirty=true" style="'+inp+'resize:vertical;">'+hlaEsc(r.analisa||'')+'</textarea>' +
+        (r.diedit ? '<p style="font-size:11px;color:#b45309;margin:8px 0 0;">✏️ Sudah pernah diedit manual.</p>' : '') +
+        '<div style="display:flex;gap:8px;margin-top:16px;">' +
+          '<button onclick="hlaEditClose()" style="flex:1;padding:13px;border:none;border-radius:12px;background:#f1f5f9;font-weight:700;cursor:pointer;">Batal</button>' +
+          (r.diedit ? '<button onclick="hlaEditSave(\'reset\')" style="flex:1;padding:13px;border:none;border-radius:12px;background:#fef3c7;color:#92400e;font-weight:700;cursor:pointer;">↺ Hasil AI</button>' : '') +
+          '<button id="hla-e-save" onclick="hlaEditSave(\'edit\')" class="btn-primary-green" style="flex:1.4;">Simpan</button>' +
+        '</div>' +
+      '</div></div>');
+}
+function hlaEditClose(){ var e = document.getElementById('hla-edit'); if(e) e.remove(); }
+
+function hlaEditSave(mode){
+  var t = document.getElementById('hla-e-t').value.trim();
+  var s = document.getElementById('hla-e-s').value;
+  var x = HLA.dirty ? document.getElementById('hla-e-x').value : '';
+  if(mode === 'edit' && !t && !HLA.dirty && !s){ showToast('Isi suhu atau teks analisa dulu'); return; }
+  var btn = document.getElementById('hla-e-save'); var orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner spinner-white"></span>';
+  google.script.run
+    .withSuccessHandler(function(res){
+      btn.disabled = false; btn.innerHTML = orig;
+      if(!res || !res.success){ showToast('❌ ' + ((res && res.message) || 'Gagal menyimpan'), 4000); return; }
+      var rep = HLA.cache[HLA.cur];
+      if(rep){
+        var row = rep.rows.filter(function(q){ return Number(q.no) === res.row.no; })[0];
+        if(row){ row.tmax = res.row.tmax; row.status = res.row.status; row.analisa = res.row.analisa; row.diedit = res.row.diedit; row.editor = res.row.editor; }
+        hlaEditClose();
+        hlaRenderDetail(rep); hlaFillPhotos(HLA.cur, rep.rows);
+      } else hlaEditClose();
+      HLA.listAt = 0; hlaLoadList(true);
+      showToast(mode === 'reset' ? '↺ Dikembalikan ke hasil AI' : '✅ Analisa tersimpan', 2500);
+    })
+    .withFailureHandler(function(e){ btn.disabled = false; btn.innerHTML = orig; showToast('❌ ' + (e.message || 'Gagal terhubung')); })
+    .simpanEditHeatlossHasil(userData.email, HLA.cur, HLA.editNo, t, s, x, mode);
+}
+
+/* ═══ HO: ANALISA & REKOMENDASI (semua unit; HO admin bisa edit) ═══ */
+
+/* Buka tabel Analisa & Rekomendasi untuk unit+boiler (tgl opsional, url = file asli sbg cadangan) */
+function hoHlaOpenFor(unit, boiler, tgl, url){
+  var nb = function(b){ return String(b == null ? '' : b).replace(/^boiler\s*/i, '').trim().toUpperCase(); };
+  function go(){
+    var L = (HLA.list || []).filter(function(x){
+      return String(x.pabrik).toUpperCase() === String(unit).toUpperCase() && nb(x.boiler) === nb(boiler);
+    });
+    if(!L.length){
+      if(url){ showToast('Belum ada hasil analisa, membuka file asli…', 3000); window.open(url, '_blank'); }
+      else showToast('Belum ada hasil analisa untuk ' + unit + ' · Boiler ' + nb(boiler), 4000);
+      return;
+    }
+    var m = tgl ? L.filter(function(x){ return x.tanggal === tgl; })[0] : null;
+    hlaOpenDetail((m || L[0]).reportId);
+  }
+  if(HLA.list && HLA.list.length && (Date.now() - HLA.listAt) < 20000){ go(); return; }
+  showToast('Memuat analisa…', 1500);
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(!res || !res.success){ showToast('❌ ' + ((res && res.message) || 'Gagal memuat'), 4000); return; }
+      HLA.list = res.list || []; HLA.listAt = Date.now(); go();
+    })
+    .withFailureHandler(function(e){ showToast('❌ ' + (e.message || 'Gagal terhubung'), 4000); })
+    .getHeatlossHasilList(userData.email || '');
+}
+HO_TILES[0].it.push({ k:'ha', t:'Analisa & Rekomendasi', s:MP_ICO.thermal });
+
+var _hoGoHla = hoGo;
+hoGo = function(k){
+  if(k === 'ha') return openHOHlaPage();
+  return _hoGoHla(k);
+};
+
+var _hlaLL = hlaLoadList;
+hlaLoadList = function(force){
+  if(document.getElementById('ho-hla-wrap')) return hoHlaLoad();
+  return _hlaLL.apply(this, arguments);
+};
+
+function openHOHlaPage(){
+  hoOpenPage('Analisa & Rekomendasi', 'Head Office',
+    '<div id="ho-hla-wrap" style="padding:0 16px 20px;">' + HO_SPIN + '</div>');
+  hoHlaLoad();
+}
+
+function hoHlaLoad(){
+  google.script.run
+    .withSuccessHandler(function(res){
+      var el = document.getElementById('ho-hla-wrap'); if(!el) return;
+      if(!res || !res.success){
+        el.innerHTML = '<div class="ef-none">❌ ' + hlaEsc((res && res.message) || 'Gagal memuat') + '</div>';
+        return;
+      }
+      HLA.list = res.list || []; HLA.listAt = Date.now();
+      hoHlaRender();
+    })
+    .withFailureHandler(function(e){
+      var el = document.getElementById('ho-hla-wrap');
+      if(el) el.innerHTML = '<div class="ef-none">❌ ' + hlaEsc(e.message || 'Gagal terhubung') + '</div>';
+    })
+    .getHeatlossHasilList(userData.email || '');
+}
+
+function hoHlaRender(){
+  var el = document.getElementById('ho-hla-wrap'); if(!el) return;
+  if(!HLA.list.length){
+    el.innerHTML = '<div class="hla-empty">Belum ada hasil analisa dari unit manapun.</div>';
+    return;
+  }
+  var rows = HLA.list.map(function(it){
+    return '<button class="hla-item hm-searchable-row" onclick="hlaOpenDetail(\'' + hlaEsc(it.reportId) + '\')">' +
+      '<div class="hla-item-top"><b>' + hlaEsc(it.pabrik) + ' · ' + hlaEsc(boilerLabelFix(it.pabrik, it.boiler)) + '</b>' +
+      '<span class="hla-src">' + (it.sumber === 'FORM' ? 'Form' : 'Upload') + '</span></div>' +
+      '<div class="hla-item-sub">Laporan ' + fmtDate(it.tanggal) + ' · oleh ' + hlaEsc(it.uploader || '—') + '</div>' +
+      '<div class="hla-chips">' + hlaChip('hl', it.heatloss, 'heatloss') + hlaChip('wa', it.waspada, 'waspada') +
+      hlaChip('ok', it.baik, 'baik') + hlaChip('na', it.na, 'tak terbaca') + '</div></button>';
+  }).join('');
+  el.innerHTML =
+    '<p class="hx-s" style="margin:0 0 8px;">' + HLA.list.length + ' laporan · ketuk untuk detail' +
+    ' (HO admin: ketuk kolom Analisa untuk edit)</p>' +
+    hmSearchBarHtml('ho-hla-list', 'Cari unit / boiler...') +
+    '<div id="ho-hla-list">' + rows + '</div>';
+}
+
 </script>
 </body>
 </html>
