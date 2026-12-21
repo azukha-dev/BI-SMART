@@ -3114,7 +3114,7 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
   <!-- Toast review dokumen (di bawah header) -->
   <div id="ho-review-toast" onclick="openHOPendingPage()">
     <div class="hrt-ic"><i class="fa-solid fa-file-circle-exclamation"></i></div>
-    <div class="hrt-tx"><b id="hrt-title">—</b><small id="hrt-sub">Ketuk untuk membuka daftar review</small></div>
+    <div class="hrt-tx"><b id="hrt-title">—</b><small id="hrt-sub">Klik untuk membuka daftar review</small></div>
     <button class="hrt-x" onclick="event.stopPropagation();hoReviewToastDismiss()" title="Sembunyikan">&times;</button>
   </div>
 
@@ -5093,7 +5093,7 @@ function wtpRenderNotif(){
     html += '<div onclick="openWtpPanel(\'int\')" style="background:#fef2f2;border-left:4px solid #ef4444;padding:16px;border-radius:16px;display:flex;align-items:flex-start;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer;">'
       + '<span style="font-size:20px;flex-shrink:0;">💧</span>'
       + '<div><p style="font-weight:700;font-size:14px;color:#111;">'+b.label+' — '+below.length+' Parameter Air Di Bawah Standar</p>'
-      + '<p style="font-size:12px;color:#6b7280;margin-top:4px;">'+names+' · Ketuk untuk lihat rekomendasi.</p></div></div>';
+      + '<p style="font-size:12px;color:#6b7280;margin-top:4px;">'+names+' · Klik untuk lihat rekomendasi.</p></div></div>';
   });
   el.innerHTML = html;
   el.style.display = html ? 'block' : 'none';
@@ -7155,7 +7155,7 @@ async function hlaExtractXlsx(file){
       if(u1) row.ori     = await hlaResize(u1, 0,   560, 0.75);
       if(u2){
         row.thermal = await hlaResize(u2, 640, 800, 0.82);   // untuk disimpan (kecil)
-        row.hi      = await hlaResize(u2, 960, 1400, 0.88);  // khusus analisa AI (tajam), tidak ikut disimpan
+        row.hi      = await hlaResize(u2, 1200, 1600, 0.92);  // khusus analisa AI (tajam), tidak ikut disimpan
       }
     }catch(e){ console.warn('resize gagal baris',s.no,e); }
     if(u1) URL.revokeObjectURL(u1); if(u2) URL.revokeObjectURL(u2);
@@ -7267,7 +7267,7 @@ function hlaAfterForm(formRows, boilerNo, tanggal, res){
           if(f.fotoOriginal) row.ori     = await hlaResize(f.fotoOriginal, 0,   560, 0.75);
           if(f.fotoThermal){
             row.thermal = await hlaResize(f.fotoThermal, 640, 800, 0.82);
-            row.hi      = await hlaResize(f.fotoThermal, 960, 1400, 0.88);
+            row.hi      = await hlaResize(f.fotoThermal, 1200, 1600, 0.92);
           }
         }catch(e){ console.warn('[HLA] resize form', f.no, e); }
         rows.push(row);
@@ -7323,7 +7323,7 @@ function hlaRenderDetail(rep){
   document.getElementById('hla-sum').innerHTML =
     hlaChip('hl',c.HEATLOSS,'heatloss')+hlaChip('wa',c.WASPADA,'waspada')+hlaChip('ok',c.BAIK,'baik')+hlaChip('na',c.NA,'tak terbaca')+
     (h.fileUrl?'<a class="hla-link" href="'+hlaEsc(h.fileUrl)+'" target="_blank" rel="noopener">Buka file laporan ↗</a>':'');
-  document.getElementById('hla-retry').style.display = c.NA ? 'inline-block' : 'none';
+  document.getElementById('hla-retry').style.display = (c.NA && HLA.canEdit) ? 'inline-block' : 'none';
   document.getElementById('hla-retry').dataset.rid = h.reportId;
 
   var html = '<table class="hla-tbl"><thead><tr><th>No</th><th>Area</th><th>Posisi</th><th>Original Foto</th><th>Foto Thermal Awal</th><th>Analisa dan Rekomendasi</th></tr></thead><tbody>';
@@ -7337,12 +7337,62 @@ function hlaRenderDetail(rep){
       '<td class="hla-ph" id="hla-ph-t-'+r.no+'">'+(r.thermal?'<img src="'+r.thermal+'" onclick="hlaZoom(this.src)">':(r.hasThermal?'<span class="hla-ld">memuat…</span>':'—'))+'</td>' +
       '<td class="hla-an hla-an-'+hlaStatusCls(r.status)+'"'+(HLA.canEdit?' onclick="hlaEditRow('+r.no+')" style="cursor:pointer;"':'')+'>'+hlaEsc(r.analisa||'')+
         (HLA.canEdit
-          ? '<div style="margin-top:4px;font-size:10px;font-weight:700;opacity:.7;">'+(r.diedit?'✏️ Diedit manual'+(r.editor?' · '+hlaEsc(r.editor):''):'✏️ Ketuk untuk edit')+'</div>'
+          ? '<div style="margin-top:4px;font-size:10px;font-weight:700;opacity:.7;">'+(r.diedit?'✏️ Diedit manual'+(r.editor?' · '+hlaEsc(r.editor):''):'✏️ Klik untuk edit')+'</div>'
           : (r.diedit ? '<div style="margin-top:4px;font-size:10px;font-weight:700;opacity:.7;">✏️ Dikoreksi HO</div>' : ''))+
       '</td></tr>';
   }
-  document.getElementById('hla-body').innerHTML = html + '</tbody></table>';
+  document.getElementById('hla-body').innerHTML = html + '</tbody></table>' + hlaFeedbackBar(h);
 }
+
+function hlaFeedbackBar(h){
+  var box = 'padding:14px 16px 24px;background:white;border-top:1px solid var(--border);';
+  var dl = h.fbFileId
+    ? '<button onclick="hlaDownloadFeedback()" style="width:100%;margin-top:8px;padding:12px;border:none;border-radius:12px;background:#e0f4ff;color:#005f92;font-weight:700;font-size:13px;cursor:pointer;"><i class="fa-solid fa-download"></i> Download Feedback (Excel)</button>'
+    : '';
+  if(HLA.canEdit){
+    var st = h.fbAt
+      ? '<p style="font-size:12px;font-weight:700;color:#15803d;margin:0 0 8px;">✅ Feedback terkirim ' + hlaEsc(h.fbAt) + (h.fbBy ? ' oleh ' + hlaEsc(h.fbBy) : '') + '</p>'
+      : '<p style="font-size:12px;color:#64748b;margin:0 0 8px;">Feedback belum dikirim ke unit ' + hlaEsc(h.pabrik) + '.</p>';
+    return '<div style="' + box + '">' + st +
+      '<button id="hla-fb-btn" onclick="hlaSendFeedback()" class="btn-primary-green w-full flex items-center justify-center gap-2">' +
+      '<i class="fa-solid fa-paper-plane"></i> ' + (h.fbAt ? 'Send Feedback Again' : 'Send Feedback to ' + hlaEsc(h.pabrik)) + '</button>' + dl + '</div>';
+  }
+  if(h.fbFileId){
+    return '<div style="' + box + '"><p style="font-size:12px;font-weight:700;color:#15803d;margin:0 0 8px;">📩 Feedback dari HO tersedia (' + hlaEsc(h.fbAt) + ')</p>' + dl + '</div>';
+  }
+  return '';
+}
+
+function hlaDownloadFeedback(){
+  var rep = HLA.cache[HLA.cur];
+  if(!rep || !rep.head.fbFileId) return;
+  hlShowDownloadModal(rep.head.fbFileId, 'Feedback_Heatloss.xlsx');
+}
+
+function hlaSendFeedback(){
+  var rep = HLA.cache[HLA.cur];
+  if(!rep) return;
+  if(!confirm('Kirim feedback (Excel) untuk unit ' + rep.head.pabrik + ' ke Manager, KTU, SPO, PIC PSM?')) return;
+  var btn = document.getElementById('hla-fb-btn'), orig = btn ? btn.innerHTML : '';
+  if(btn){ btn.disabled = true; btn.innerHTML = '<span class="spinner spinner-white"></span>&nbsp;Sending... (±1 menit)'; }
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(!res || !res.success){
+        if(btn){ btn.disabled = false; btn.innerHTML = orig; }
+        showToast('❌ ' + ((res && res.message) || 'Gagal mengirim'), 5000);
+        return;
+      }
+      rep.head.fbAt = res.at; rep.head.fbFileId = res.fileId; rep.head.fbBy = res.by;
+      hlaRenderDetail(rep);
+      showToast('✅ Feedback terkirim ke ' + res.sentTo + ' user ' + rep.head.pabrik, 4000);
+    })
+    .withFailureHandler(function(e){
+      if(btn){ btn.disabled = false; btn.innerHTML = orig; }
+      showToast('❌ ' + (e.message || 'Gagal terhubung'), 5000);
+    })
+    .kirimFeedbackHeatloss(userData.email, HLA.cur);
+}
+
 function hlaFillPhotos(reportId, rows){
   var need = rows.filter(function(r){ return (r.hasOri&&!r.ori)||(r.hasThermal&&!r.thermal); }).map(function(r){ return r.no; });
   for(var i=0;i<need.length;i+=4){
@@ -8226,7 +8276,7 @@ function hlShowValidationPreview(notes, textMap){
   window._hlvNotes = notes;
   var count = Object.keys(notes).length;
   document.getElementById('hlv-summary').textContent =
-    count+' sel perlu direvisi · ketuk/arahkan ke sel merah untuk penjelasan';
+    count+' sel perlu direvisi · klik/arahkan ke sel merah untuk penjelasan';
 
   var lastRow      = HLT.firstDataRow + HEATLOSS_FORM_ROWS.length - 1;
   var photoLastRow = HLT.firstDataRow + hlPhotoLastNo() - 1;
@@ -14104,7 +14154,7 @@ function hoReviewToastRender(){
   list.forEach(function(i){ units[i.pabrik] = 1; });
   var nUnit = Object.keys(units).length;
   document.getElementById('hrt-title').textContent = n + ' dokumen menunggu review';
-  document.getElementById('hrt-sub').textContent   = 'Dari ' + nUnit + ' unit · ketuk untuk membuka daftar review';
+  document.getElementById('hrt-sub').textContent   = 'Dari ' + nUnit + ' unit · klik untuk membuka daftar review';
   el.classList.add('show');
 }
 
@@ -14365,7 +14415,7 @@ function hoWtpPanel(kind,lbl){
     '<div style="background:#fff;border-radius:16px;padding:14px;color:#111;box-shadow:0 4px 16px rgba(0,0,0,.12);">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;">'+
         '<div><h3 style="font-size:16px;font-weight:800;color:#111;margin:0;">'+lcEsc(lbl)+'</h3>'+
-        '<p style="font-size:12px;color:#94a3b8;margin:2px 0 0;">'+(d.normalUnits.length+d.belowUnits.length)+' unit · ketuk unit untuk grafik</p></div>'+
+        '<p style="font-size:12px;color:#94a3b8;margin:2px 0 0;">'+(d.normalUnits.length+d.belowUnits.length)+' unit · klik unit untuk grafik</p></div>'+
         '<button onclick="document.getElementById(\'ho-wtp'+kind+'-panel\').innerHTML=\'\'" style="width:34px;height:34px;border-radius:50%;border:none;background:#f1f5f9;cursor:pointer;font-size:18px;color:#6b7280;">&times;</button>'+
       '</div>'+
       hmSearchBarHtml(listId,'Cari unit...')+
@@ -15306,8 +15356,8 @@ function hoHlaRender(){
       hlaChip('ok', it.baik, 'baik') + hlaChip('na', it.na, 'tak terbaca') + '</div></button>';
   }).join('');
   el.innerHTML =
-    '<p class="hx-s" style="margin:0 0 8px;">' + HLA.list.length + ' laporan · ketuk untuk detail' +
-    ' (HO admin: ketuk kolom Analisa untuk edit)</p>' +
+    '<p class="hx-s" style="margin:0 0 8px;">' + HLA.list.length + ' laporan · klik untuk detail' +
+    ' (HO admin: klik kolom Analisa untuk edit)</p>' +
     hmSearchBarHtml('ho-hla-list', 'Cari unit / boiler...') +
     '<div id="ho-hla-list">' + rows + '</div>';
 }
