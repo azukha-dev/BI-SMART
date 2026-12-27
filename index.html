@@ -11124,7 +11124,7 @@ function sendAIChat(){
         aiInput.disabled=false;
         aiBtn.disabled=false;
       })
-      .getAIChatResponse(userText);
+      .getAIChatResponse(userText, (userData && userData.email) || '');
   }else{
     setTimeout(function(){
       appendMessage('Simulasi balasan untuk: '+userText,'bot');
@@ -15319,11 +15319,117 @@ hlaLoadList = function(force){
 
 function openHOHlaPage(){
   hoOpenPage('Analisa & Rekomendasi', 'Head Office',
+    '<div id="ho-hlg-wrap" style="padding:0 16px;"></div>' +
     '<div id="ho-hla-wrap" style="padding:0 16px 20px;">' + HO_SPIN + '</div>');
   hoHlaLoad();
 }
 
+/* ═══ HO: GRAFIK UNIT DENGAN HEATLOSS > 100°C ═══ */
+var _hoHlgChart = null, _hoHlgData = [];
+
+function hoHlaGrafikLoad(){
+  var el = document.getElementById('ho-hlg-wrap'); if(!el) return;
+  if(!el.innerHTML) el.innerHTML = '<div class="ice-card" style="margin-bottom:14px;">' + HO_SPIN + '</div>';
+  function gagal(msg){
+    var w = document.getElementById('ho-hlg-wrap');
+    if(w) w.innerHTML = '<div class="ef-none" style="margin-bottom:14px;">❌ Grafik: ' + hlaEsc(msg) + '</div>';
+  }
+  google.script.run
+    .withSuccessHandler(function(res){
+      if(!res || !res.success){ gagal((res && res.message) || 'Gagal memuat'); return; }
+      hoHlaGrafikRender(res);
+    })
+    .withFailureHandler(function(e){ gagal(e.message || 'Gagal terhubung'); })
+    .getHeatlossGrafikHO(userData.email || '');
+}
+
+function hoHlaGrafikRender(res){
+  var el = document.getElementById('ho-hlg-wrap'); if(!el) return;
+  if(_hoHlgChart){ _hoHlgChart.destroy(); _hoHlgChart = null; }
+  var units = res.units || [];
+  _hoHlgData = units;
+
+  var nBoiler = 0, nTitik = 0;
+  units.forEach(function(u){ nBoiler += u.boilers.length; nTitik += u.titik; });
+
+  var head = '<div class="hx-head"><div><p class="hx-t">Unit dengan Heatloss &gt; 100°C</p>' +
+    '<p class="hx-s">Laporan terbaru tiap boiler · ' + res.unitDiperiksa + ' unit sudah dianalisa</p></div></div>';
+
+  if(!units.length){
+    el.innerHTML = '<div class="ice-card" style="margin-bottom:14px;">' + head +
+      '<div class="hx-ok">✅ Tidak ada titik di atas 100°C.</div></div>';
+    return;
+  }
+
+  el.innerHTML = '<div class="ice-card" style="margin-bottom:14px;">' + head +
+    '<div class="pb-stats" style="margin:0 0 12px;">' +
+      '<div class="pb-stat"><small>Unit</small><b>' + units.length + '</b></div>' +
+      '<div class="pb-stat"><small>Boiler</small><b>' + nBoiler + '</b></div>' +
+      '<div class="pb-stat"><small>Titik panas</small><b>' + nTitik + '</b></div>' +
+    '</div>' +
+    '<div style="position:relative;height:' + (units.length * 34 + 20) + 'px;"><canvas id="ho-hlg-chart"></canvas></div>' +
+    '<p style="font-size:10px;color:#94a3b8;text-align:center;margin:8px 0 0;">Jumlah titik · suhu tertinggi. Tap batang untuk detail ›</p></div>';
+
+  var labelPlugin = {
+    id: 'hlgLabel',
+    afterDatasetsDraw: function(chart){
+      var ctx = chart.ctx;
+      chart.getDatasetMeta(0).data.forEach(function(bar, i){
+        var u = _hoHlgData[i];
+        ctx.save();
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = '800 10px ' + WTP_FONT;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(u.titik + ' titik' + (u.maxC ? ' · ' + pbFmt(u.maxC) + '°C' : ''), bar.x + 6, bar.y);
+        ctx.restore();
+      });
+    }
+  };
+
+  _hoHlgChart = new Chart(document.getElementById('ho-hlg-chart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: units.map(function(u){ return u.unit; }),
+      datasets: [{ data: units.map(function(u){ return u.titik; }), backgroundColor: '#ef4444',
+        borderRadius: 8, borderSkipped: false, maxBarThickness: 20 }]
+    },
+    plugins: [labelPlugin],
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: false,
+      layout: { padding: { right: 100 } },
+      interaction: { mode: 'nearest', axis: 'y', intersect: false },
+      onClick: function(evt, els){ if(els && els.length) hoHlaGrafikDetail(els[0].index); },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        x: { beginAtZero: true, display: false },
+        y: { grid: { display: false }, border: { display: false },
+             ticks: { font: { size: 11, weight: '700' }, color: '#03045e', autoSkip: false } }
+      }
+    }
+  });
+}
+
+function hoHlaGrafikDetail(i){
+  var u = _hoHlgData[i]; if(!u) return;
+  var html = u.boilers.map(function(b){
+    var rows = b.rows.map(function(r){
+      return '<div class="hx-li" style="cursor:default;"><div class="hx-li-m">' +
+        '<div class="hx-li-n">' + r.no + '. ' + hlaEsc(r.area) + '</div>' +
+        '<div class="hx-li-d">' + hlaEsc(r.posisi || '—') + '</div></div>' +
+        '<div class="hx-li-v" style="color:#dc2626;">' + (r.tmax === '' ? '—' : pbFmt(r.tmax) + '°C') + '</div></div>';
+    }).join('');
+    return '<p class="hx-sub" style="margin-top:14px;">' + hlaEsc(boilerLabelFix(u.unit, b.boiler)) +
+      ' · Laporan ' + fmtDate(b.tanggal) + '</p>' + rows +
+      '<button class="pb-edit" style="width:100%;margin:10px 0 0;" onclick="hlaOpenDetail(\'' + hlaEsc(b.reportId) + '\')">' +
+      'Lihat Foto &amp; Analisa</button>';
+  }).join('');
+  hxModal('ho-hlg-modal', hlaEsc(u.unit), u.titik + ' titik di atas 100°C',
+    '<div style="padding:0 0 30px;">' + html + '</div>');
+}
+
 function hoHlaLoad(){
+  hoHlaGrafikLoad();
   google.script.run
     .withSuccessHandler(function(res){
       var el = document.getElementById('ho-hla-wrap'); if(!el) return;
