@@ -2690,11 +2690,12 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
   #hlv-grid td.hlv-bad{position:relative;background:#fecaca;color:#b91c1c;font-weight:700;outline:2px solid #dc2626;outline-offset:-2px;cursor:pointer;}
   #hlv-grid td.hlv-bad::after{content:'';position:absolute;top:0;right:0;border-style:solid;border-width:0 11px 11px 0;border-color:transparent #dc2626 transparent transparent;}
   #hlv-tip{position:fixed;z-index:9900;display:none;max-width:260px;background:#fffbe6;border:1px solid #d97706;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5;color:#451a03;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;}
+  #hlv-grid.hlv-ok tr:not(:first-child) td+td{background:#dcfce7!important;}
 </style>
 <div id="hlv-modal" style="position:fixed;inset:0;z-index:9800;background:white;display:none;flex-direction:column;">
-  <div style="padding:max(14px,env(safe-area-inset-top)) 16px 12px;background:linear-gradient(90deg,#b91c1c,#dc2626);color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+  <div id="hlv-head" style="padding:max(14px,env(safe-area-inset-top)) 16px 12px;color:white;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
     <div>
-      <p style="font-size:15px;font-weight:800;margin:0;">Format Excel Tidak Sesuai</p>
+      <p id="hlv-title" style="font-size:15px;font-weight:800;margin:0;"></p>
       <p id="hlv-summary" style="font-size:12px;opacity:.9;margin:2px 0 0;"></p>
     </div>
     <button onclick="closeHlvModal()" style="background:none;border:none;color:white;font-size:26px;cursor:pointer;">&times;</button>
@@ -2703,7 +2704,8 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
     <table id="hlv-grid" style="border-collapse:collapse;min-width:820px;font-size:11px;background:white;"></table>
   </div>
   <div style="padding:12px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid #e2e8f0;display:flex;gap:10px;background:white;">
-    <button onclick="downloadHeatlossTemplate()" class="btn-primary-green" style="flex:1;"><i class="fa-solid fa-download"></i> Download Form Standar</button>
+    <button id="hlv-dl" onclick="downloadHeatlossTemplate()" class="btn-primary-green" style="flex:1;"><i class="fa-solid fa-download"></i> Download Form Standar</button>
+    <button id="hlv-submit" onclick="closeHlvModal();submitHlUpdate()" class="btn-primary-green" style="flex:1;"><i class="fa-solid fa-cloud-arrow-up"></i> Submit</button>
     <button onclick="closeHlvModal()" style="flex:1;padding:14px;background:#f1f5f9;border:none;border-radius:10px;font-weight:700;cursor:pointer;">Tutup</button>
   </div>
 </div>
@@ -7244,6 +7246,8 @@ async function hlaPipeline(ctx){
     var rk = save.ringkas||{};
     hlaStatus('ok','✅ Hasil analisa tersimpan: <b>'+(rk.heatloss||0)+'</b> heatloss · '+(rk.waspada||0)+' waspada · '+(rk.baik||0)+' baik'+(rk.na?(' · '+rk.na+' tak terbaca'):''),
       'Lihat', function(){ hlaOpenDetail(save.reportId); });
+    closeUploadSuccessModal();
+    hlaOpenDetail(save.reportId);
   }catch(e){
     console.error('[HLA]', e);
     hlaStatus('err','❌ Analisa thermal gagal disimpan: '+hlaEsc(e.message||e)+'. Laporan Anda tetap sudah ter-upload.');
@@ -8295,7 +8299,7 @@ async function hlValidateXlsx(file, done){
       textMap['G'+row] = hlCellText(ws.getCell('G'+row));
     });
 
-    if(!Object.keys(notes).length){ showToast('✅ Format Excel sesuai'); done(true); return; }
+    if(!Object.keys(notes).length){ done(true); hlShowValidationPreview(notes, textMap); return; }
 
     hlShowValidationPreview(notes, textMap);
     done(false);
@@ -8309,9 +8313,15 @@ async function hlValidateXlsx(file, done){
 /* ── TABEL PREVIEW + KOMENTAR ── */
 function hlShowValidationPreview(notes, textMap){
   window._hlvNotes = notes;
-  var count = Object.keys(notes).length;
-  document.getElementById('hlv-summary').textContent =
-    count+' sel perlu direvisi · klik/arahkan ke sel merah untuk penjelasan';
+  var count = Object.keys(notes).length, ok = !count;
+  document.getElementById('hlv-title').textContent = ok ? 'Format Excel Sesuai' : 'Format Excel Tidak Sesuai';
+  document.getElementById('hlv-summary').textContent = ok
+    ? 'Periksa isinya, lalu klik Submit'
+    : count+' sel perlu direvisi · klik/arahkan ke sel merah untuk penjelasan';
+  document.getElementById('hlv-head').style.background = ok ? '#15803d' : '#dc2626';
+  document.getElementById('hlv-grid').classList.toggle('hlv-ok', ok);
+  document.getElementById('hlv-submit').style.display = ok ? '' : 'none';
+  document.getElementById('hlv-dl').style.display = ok ? 'none' : '';
 
   var lastRow      = HLT.firstDataRow + HEATLOSS_FORM_ROWS.length - 1;
   var photoLastRow = HLT.firstDataRow + hlPhotoLastNo() - 1;
