@@ -10613,112 +10613,103 @@ function lcRenderSlide(){
 }
 
 function lcInitSmoothTouch() {
-  const container = document.getElementById('lc-img-container');
-  const img = document.getElementById('lc-img-wrap');
-  const rotateBtn = document.getElementById('lc-rotate-btn');
-  if (!container || !img) return;
+  var box  = document.getElementById('lc-img-container');
+  var wrap = document.getElementById('lc-img-wrap');
+  var btn  = document.getElementById('lc-rotate-btn');
+  var img  = document.getElementById('lc-main-img');
+  if (!box || !wrap) return;
 
-  // State Transformasi
-  let scale = 1, panning = false, pointX = 0, pointY = 0, rotation = 0;
-  let start = { x: 0, y: 0 }, startDist = 0, startScale = 1;
-  let lastTap = 0;
+  var s = 1, x = 0, y = 0, rot = 0;
+  var pts = {}, lastTap = 0, downX = 0, downY = 0, moved = false;
+  box.style.webkitUserSelect = 'none';
+  box.style.webkitTouchCallout = 'none';
 
-  function updateTransform(useTransition = false) {
-    if (useTransition) {
-      // Efek transisi halus khusus saat double tap atau tombol rotate ditekan
-      img.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-      setTimeout(() => { img.style.transition = ''; }, 300);
+  // posisi relatif terhadap tengah layar
+  function pos(e){
+    var r = box.getBoundingClientRect();
+    return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 };
+  }
+  // batasi geser supaya gambar tidak hilang dari layar
+  function clamp(){
+    var cw = box.clientWidth, ch = box.clientHeight;
+    var w = cw, h = ch;
+    if (img && img.naturalWidth) {
+      var f = Math.min(cw / img.naturalWidth, ch / img.naturalHeight);
+      w = img.naturalWidth * f; h = img.naturalHeight * f;
     }
-    // PENTING: Urutan transformasinya HARUS translate -> scale -> rotate
-    // Jika rotate ditaruh di depan, arah geser (pan) sumbu X dan Y akan terbalik
-    img.style.transform = `translate(${pointX}px, ${pointY}px) scale(${scale}) rotate(${rotation}deg)`;
+    if (rot % 180 !== 0) { var t = w; w = h; h = t; }
+    var mx = Math.max(0, (w * s - cw) / 2), my = Math.max(0, (h * s - ch) / 2);
+    x = Math.min(mx, Math.max(-mx, x));
+    y = Math.min(my, Math.max(-my, y));
+  }
+  function draw(smooth){
+    clamp();
+    wrap.style.transition = smooth ? 'transform .25s ease' : 'none';
+    wrap.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ') rotate(' + rot + 'deg)';
+  }
+  // zoom berpusat di titik "from", lalu pindah ke titik "to"
+  function zoom(ns, from, to){
+    ns = Math.min(5, Math.max(1, ns));
+    x = to.x - (from.x - x) * ns / s;
+    y = to.y - (from.y - y) * ns / s;
+    s = ns;
   }
 
-  // --- LOGIKA ROTATE ---
-  if (rotateBtn) {
-    rotateBtn.addEventListener('click', function(e) {
-      e.stopPropagation(); // Mencegah klik tembus ke container
-      rotation = (rotation + 90) % 360; // Putar 90 derajat searah jarum jam
-      updateTransform(true);
-    });
+  if (btn) btn.onclick = function(){ rot = (rot + 90) % 360; s = 1; x = 0; y = 0; draw(true); };
+
+  box.addEventListener('pointerdown', function(e){
+    if (btn && btn.contains(e.target)) return;
+    pts[e.pointerId] = pos(e);
+    try { box.setPointerCapture(e.pointerId); } catch (x2) {}
+    if (Object.keys(pts).length === 1) { downX = e.clientX; downY = e.clientY; moved = false; }
+    else moved = true;
+  });
+
+  box.addEventListener('pointermove', function(e){
+    if (!pts[e.pointerId]) return;
+    var ids = Object.keys(pts), old = pts[e.pointerId], now = pos(e);
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) moved = true;
+
+    if (ids.length === 1) {                       // satu jari: seret
+      if (s > 1) { x += now.x - old.x; y += now.y - old.y; }
+      pts[e.pointerId] = now;
+    } else {                                      // dua jari: cubit + seret
+      var a = pts[ids[0]], b = pts[ids[1]];
+      var d0 = Math.hypot(a.x - b.x, a.y - b.y);
+      var m0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      pts[e.pointerId] = now;
+      a = pts[ids[0]]; b = pts[ids[1]];
+      var d1 = Math.hypot(a.x - b.x, a.y - b.y);
+      var m1 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (d0 > 0) zoom(s * d1 / d0, m0, m1);
+    }
+    draw();
+  });
+
+  function end(e){
+    if (!pts[e.pointerId]) return;
+    var p = pts[e.pointerId];
+    delete pts[e.pointerId];
+    if (Object.keys(pts).length || moved || e.type !== 'pointerup') return;
+    var t = Date.now();
+    if (t - lastTap < 300) {                      // ketuk dua kali
+      if (s > 1) { s = 1; x = 0; y = 0; } else zoom(2.5, p, p);
+      draw(true);
+      lastTap = 0;
+    } else lastTap = t;
   }
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
 
-  // --- TOUCH EVENTS (HP/Tablet) ---
-  container.addEventListener('touchstart', function(e) {
-    if (e.target === rotateBtn || rotateBtn.contains(e.target)) return; // Abaikan sentuhan jika kena tombol rotate
-    e.preventDefault(); 
-    if (e.touches.length === 2) {
-      startDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      startScale = scale;
-    } else if (e.touches.length === 1) {
-      panning = true;
-      start = { x: e.touches[0].clientX - pointX, y: e.touches[0].clientY - pointY };
-    }
-  }, { passive: false });
-
-  container.addEventListener('touchmove', function(e) {
-    if (e.target === rotateBtn || rotateBtn.contains(e.target)) return;
+  box.addEventListener('wheel', function(e){
     e.preventDefault();
-    if (e.touches.length === 2) {
-      let dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      scale = Math.min(Math.max(1, startScale * (dist / startDist)), 4);
-      updateTransform();
-    } else if (e.touches.length === 1 && panning) {
-      if (scale > 1) { 
-        pointX = e.touches[0].clientX - start.x;
-        pointY = e.touches[0].clientY - start.y;
-        updateTransform();
-      }
-    }
+    var p = pos(e);
+    zoom(s - Math.sign(e.deltaY) * 0.25, p, p);
+    draw();
   }, { passive: false });
 
-  container.addEventListener('touchend', function(e) {
-    if (e.touches.length < 2) startDist = 0;
-    if (e.touches.length === 0) {
-      panning = false;
-      if (scale <= 1) {
-        scale = 1; pointX = 0; pointY = 0;
-        updateTransform(true);
-      }
-    }
-    
-    // Double Tap Logic
-    let currentTime = new Date().getTime();
-    let tapLength = currentTime - lastTap;
-    if (tapLength < 300 && tapLength > 0 && e.touches.length === 0 && e.target !== rotateBtn) {
-      if (scale > 1) { scale = 1; pointX = 0; pointY = 0; } 
-      else { scale = 2; }
-      updateTransform(true);
-    }
-    lastTap = currentTime;
-  });
-
-  // --- MOUSE EVENTS (PC/Laptop) ---
-  let isDragging = false;
-  container.addEventListener('mousedown', function(e) {
-    if (e.target === rotateBtn || rotateBtn.contains(e.target)) return;
-    if(scale > 1) {
-        isDragging = true;
-        start = { x: e.clientX - pointX, y: e.clientY - pointY };
-        img.style.cursor = 'grabbing';
-    }
-  });
-  container.addEventListener('mousemove', function(e) {
-    if (!isDragging) return;
-    pointX = e.clientX - start.x;
-    pointY = e.clientY - start.y;
-    updateTransform();
-  });
-  container.addEventListener('mouseup', () => { isDragging = false; img.style.cursor = scale > 1 ? 'grab' : 'default'; });
-  container.addEventListener('mouseleave', () => { isDragging = false; img.style.cursor = 'default'; });
-  
-  container.addEventListener('wheel', function(e) {
-    e.preventDefault();
-    const delta = Math.sign(e.deltaY) * -0.2;
-    scale = Math.min(Math.max(1, scale + delta), 4);
-    if(scale === 1) { pointX = 0; pointY = 0; }
-    updateTransform();
-  }, { passive: false });
+  // saat diperbesar, tekan lama tidak boleh memutus geseran
+  box.addEventListener('contextmenu', function(e){ if (s > 1) e.preventDefault(); });
 }
 
 /* ═══ WATERMARK SAAT DISIMPAN (Learning Centre) ═══ */
