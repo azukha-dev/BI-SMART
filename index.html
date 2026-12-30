@@ -329,6 +329,7 @@
   .sim-check-box{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px;}
   .sim-check-done{background:#e0f4ff;color:#005f92;}
   .sim-check-empty{background:#f1f5f9;color:#94a3b8;border:1.5px dashed #cbd5e1;}
+  .sim-check-expired{background:#fee2e2;color:#dc2626;border:1.5px solid #fca5a5;font-weight:800;}
   .sim-darurat-name{font-size:14px;font-weight:600;flex:1;line-height:1.4;color:var(--text-1);}
   .sim-darurat-name.done{color:var(--text-3);}
   .sim-lbl{font-size:11px;font-weight:700;color:var(--text-3);letter-spacing:.1em;text-transform:uppercase;margin:16px 0 8px;}
@@ -2447,6 +2448,7 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
   </div>
   <div id="wtp-notif-area" class="px-4 mt-4 space-y-2" style="display:none;"></div>
   <div id="notif-area" class="px-4 mt-2 space-y-2"></div>
+<div id="hla-alert-area" class="px-4 mt-2 space-y-2"></div>
   <div id="standby-card-area" class="px-4 mt-3" style="display:none;"></div>
   <div id="points-card-area" class="px-4 mt-3" style="display:none;"></div>
   <div id="hm-carousel-wrap" class="px-4 mt-3" style="display:none;"></div>
@@ -2573,14 +2575,16 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
         <input type="date" id="hl-inp-date" class="w-full px-4 py-3 border-2 border-gray-200 rounded-2xl text-base outline-none bg-gray-50 font-bold">
       </div>
       <div class="mb-5">
-        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Upload File Laporan (PDF / XLS, maks 10 MB)</label>
+        <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Upload Form Heatloss Standar (Excel .xlsx, maks 10 MB)</label>
         <div id="hl-drop-zone" onclick="document.getElementById('hl-file-input').click()"
           class="w-full border-2 border-dashed border-gray-300 rounded-2xl p-6 text-center cursor-pointer" style="background:#fafafa;">
           <div class="text-3xl mb-2">📎</div>
           <p id="hl-drop-label" class="text-sm font-bold text-gray-500">Klik untuk pilih file</p>
-          <p class="text-xs text-gray-400 mt-1">PDF atau XLS/XLSX · Maks 10 MB</p>
+          <p class="text-xs text-gray-400 mt-1">Hanya XLSX form standar · Maks 10 MB</p>
         </div>
-        <input type="file" id="hl-file-input" accept=".pdf,.xls,.xlsx" style="display:none" onchange="onHlFileSelected(this)">
+        <input type="file" id="hl-file-input"<p class="text-xs text-gray-400 mt-1">PDF atau XLS/XLSX · Maks 10 MB</p>
+        </div>
+        <input type="file" id="hl-file-input" accept=".xlsx" style="display:none" onchange="onHlFileSelected(this)">
         <button type="button" onclick="downloadHeatlossTemplate()" class="mt-2 w-full text-xs font-bold py-2 rounded-xl" style="background:var(--primary-light);color:var(--primary-dark);border:none;cursor:pointer;">
           <i class="fa-solid fa-download"></i> Download form Excel standar (agar upload tidak ditolak)
         </button>
@@ -3850,6 +3854,11 @@ function notifRefreshSoon(){
 function renderNotifBell(){
   var el = document.getElementById('notif-bell-n');
   if(el) el.innerHTML = ndBadge(notifData ? notifData.total : 0);
+  var area = document.getElementById('hla-alert-area'); if(!area) return;
+  area.innerHTML = ((notifData && notifData.items) || []).filter(function(i){ return i.reportId; }).map(function(i){
+    return '<div class="alert-danger" style="cursor:pointer;margin:0;" onclick="hlaOpenDetail(\'' + lcEsc(i.reportId) + '\')">🚨 ' +
+      lcEsc(i.judul) + '<div style="font-size:12px;font-weight:500;margin-top:4px;">' + lcEsc(i.detail) + '</div></div>';
+  }).join('');
 }
 
 var NOTIF_UI = {
@@ -6012,7 +6021,7 @@ function renderSimulasiPage() {
           + '</div>'
         : '';
     } else if (expired) {
-      iconCls   = 'sim-check-empty';
+      iconCls   = 'sim-check-expired';
       badgeCls  = 'b-red';
       badgeText = 'Expired';
       subtitleHtml = '<div style="font-size:11px;color:#dc2626;margin-top:3px;font-weight:600;">'
@@ -6064,7 +6073,7 @@ function renderSimulasiPage() {
           + '</div>'
         : '';
     } else if (expired) {
-      iconCls   = 'sim-check-empty';
+      iconCls   = 'sim-check-expired';
       badgeCls  = 'b-red';
       badgeText = 'Expired';
       subtitleHtml = '<div style="font-size:11px;color:#dc2626;margin-top:3px;font-weight:600;">'
@@ -6079,7 +6088,7 @@ function renderSimulasiPage() {
  
     pHtml +=
       '<div class="sim-darurat-row">'
-      + '<div class="sim-check-box ' + iconCls + '">' + (active ? '✓' : '') + '</div>'
+      + '<div class="sim-check-box ' + iconCls + '">' + (active ? '✓' : expired ? '✕' : '') + '</div>'
       + '<div style="flex:1;min-width:0;">'
         + '<span class="sim-darurat-name' + (active ? ' done' : '') + '">' + item.nama + '</span>'
         + subtitleHtml
@@ -7008,8 +7017,8 @@ function openSimulasi(idx) {
     var active  = item.isActive;
     var expired = item.tanggal && !item.isActive;
     var dl      = getDaysLeft(item.tanggal);
-    var icon    = active ? '✓' : '·';
-    var iconCls = active ? 'sim-done' : 'sim-empty';
+    var icon    = active ? '✓' : expired ? '✕' : '';
+    var iconCls = active ? 'sim-done' : expired ? 'sim-check-expired' : 'sim-empty';
     var badgeCls = active ? 'b-green' : expired ? 'b-red' : 'b-gray';
     var badgeTxt = active ? 'Selesai' : expired ? 'Expired' : 'Belum';
     var sub = '';
@@ -7300,6 +7309,7 @@ function hlaRenderList(){
     return '<button class="hla-item" onclick="hlaOpenDetail(\''+hlaEsc(it.reportId)+'\')">' +
       '<div class="hla-item-top"><b>'+hlaEsc(boilerLabelFix(it.pabrik,it.boiler))+'</b><span class="hla-src">'+(it.sumber==='FORM'?'Form':'Upload')+'</span></div>' +
       '<div class="hla-item-sub">'+hlaEsc(it.pabrik)+' · Laporan '+fmtDate(it.tanggal)+' · oleh '+hlaEsc(it.uploader||'—')+'</div>' +
+      '<div class="hla-item-sub" style="font-weight:800;color:'+(it.status==='SELESAI'?'#15803d':'#b45309')+';">'+(it.status==='SELESAI'?'✅ Selesai':'⏳ Menunggu review Inspector HO')+'</div>' +
       '<div class="hla-chips">'+hlaChip('hl',it.heatloss,'heatloss')+hlaChip('wa',it.waspada,'waspada')+hlaChip('ok',it.baik,'baik')+hlaChip('na',it.na,'tak terbaca')+'</div>' +
     '</button>';
   }).join('');
@@ -7345,22 +7355,52 @@ function hlaRenderDetail(rep){
 }
 
 function hlaFeedbackBar(h){
-  var box = 'padding:14px 16px 24px;background:white;border-top:1px solid var(--border);';
-  var dl = h.fbFileId
-    ? '<button onclick="hlaDownloadFeedback()" style="width:100%;margin-top:8px;padding:12px;border:none;border-radius:12px;background:#e0f4ff;color:#005f92;font-weight:700;font-size:13px;cursor:pointer;"><i class="fa-solid fa-download"></i> Download Feedback (Excel)</button>'
-    : '';
-  if(HLA.canEdit){
-    var st = h.fbAt
-      ? '<p style="font-size:12px;font-weight:700;color:#15803d;margin:0 0 8px;">✅ Feedback terkirim ' + hlaEsc(h.fbAt) + (h.fbBy ? ' oleh ' + hlaEsc(h.fbBy) : '') + '</p>'
-      : '<p style="font-size:12px;color:#64748b;margin:0 0 8px;">Feedback belum dikirim ke unit ' + hlaEsc(h.pabrik) + '.</p>';
-    return '<div style="' + box + '">' + st +
-      '<button id="hla-fb-btn" onclick="hlaSendFeedback()" class="btn-primary-green w-full flex items-center justify-center gap-2">' +
-      '<i class="fa-solid fa-paper-plane"></i> ' + (h.fbAt ? 'Send Feedback Again' : 'Send Feedback to ' + hlaEsc(h.pabrik)) + '</button>' + dl + '</div>';
-  }
-  if(h.fbFileId){
-    return '<div style="' + box + '"><p style="font-size:12px;font-weight:700;color:#15803d;margin:0 0 8px;">📩 Feedback dari HO tersedia (' + hlaEsc(h.fbAt) + ')</p>' + dl + '</div>';
-  }
-  return '';
+  var done = h.review === 'SELESAI';
+  var btn = 'width:100%;margin-top:8px;padding:12px;border:none;border-radius:12px;background:#e0f4ff;color:#005f92;font-weight:700;font-size:13px;cursor:pointer;';
+  var out = '<div style="padding:14px 16px 24px;background:white;border-top:1px solid var(--border);">' +
+    '<p style="font-size:12px;font-weight:800;margin:0 0 8px;color:' + (done?'#15803d':'#b45309') + ';">' +
+    (done ? '✅ Selesai direview Inspector HO' + (h.reviewBy ? ' · ' + hlaEsc(h.reviewBy) : '')
+          : '⏳ Draft analisa AI, menunggu review Inspector HO') + '</p>';
+  if(HLA.canEdit && !done) out += '<button id="hla-sb-btn" onclick="hlaSubmitReview()" class="btn-primary-green w-full">Submit ke Unit</button>';
+  if(HLA.canEdit && done) out += '<button id="hla-fb-btn" onclick="hlaSendFeedback()" class="btn-primary-green w-full">' + (h.fbAt?'Kirim Ulang':'Kirim') + ' Email Feedback</button>';
+  if(h.fbFileId) out += '<button onclick="hlaDownloadFeedback()" style="'+btn+'">Download Feedback (Excel)</button>';
+  return out + '<button onclick="hlaRiwayat()" style="'+btn+'">📈 Riwayat Suhu per Titik</button></div>';
+}
+
+function hlaSubmitReview(){
+  var rep = HLA.cache[HLA.cur]; if(!rep || !confirm('Submit hasil review ke unit ' + rep.head.pabrik + '?')) return;
+  var b = document.getElementById('hla-sb-btn'); b.disabled = true; b.textContent = 'Menyimpan...';
+  hlaCall('submitReviewHeatloss', userData.email, HLA.cur).then(function(res){
+    if(!res || !res.success) throw new Error((res && res.message) || 'Gagal submit');
+    rep.head.review = 'SELESAI'; rep.head.reviewBy = res.by;
+    hlaRenderDetail(rep); hlaFillPhotos(HLA.cur, rep.rows);
+    HLA.listAt = 0; hlaLoadList(true);
+    showToast(res.baseline ? '✅ Disubmit ke unit' : '✅ Disubmit. Tanggal Baseline perlu dicek manual', 4000);
+  }).catch(function(e){ b.disabled = false; b.textContent = 'Submit ke Unit'; showToast('❌ ' + e.message, 5000); });
+}
+
+function hlaRiwayat(){
+  var h = HLA.cache[HLA.cur].head;
+  showToast('Memuat riwayat...', 1500);
+  hlaCall('getHeatlossRiwayatTitik', userData.email, h.pabrik, h.boiler).then(function(res){
+    if(!res || !res.success) throw new Error((res && res.message) || 'Gagal memuat');
+    var head = '<tr><th>No</th><th>Titik</th>' + res.laporan.map(function(l){
+      return '<th>' + fmtDate(l.tgl) + (l.selesai ? '' : ' (draft)') + '</th>'; }).join('') + '</tr>';
+    var body = res.titik.map(function(t){
+      var prev = null;
+      return '<tr><td>' + t.no + '</td><td style="text-align:left;">' + hlaEsc(t.area + ' ' + t.posisi) + '</td>' +
+        res.laporan.map(function(l){
+          var v = t.nilai[l.id];
+          if(!v || v.t === '') return '<td>—</td>';
+          var d = prev === null ? '' : (v.t > prev ? ' ▲' : v.t < prev ? ' ▼' : '');
+          prev = v.t;
+          return '<td class="hla-an-' + hlaStatusCls(v.s) + '" style="font-weight:700;">' + v.t + '°' + d + '</td>';
+        }).join('') + '</tr>';
+    }).join('');
+    hxModal('hla-riwayat', 'Riwayat per Titik', hlaEsc(h.pabrik) + ' · ' + hlaEsc(boilerLabelFix(h.pabrik, h.boiler)),
+      '<div style="overflow-x:auto;padding-bottom:30px;"><table class="hla-tbl"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>');
+    document.getElementById('hla-riwayat').style.zIndex = 9650;
+  }).catch(function(e){ showToast('❌ ' + e.message, 4000); });
 }
 
 function hlaDownloadFeedback(){
@@ -7416,7 +7456,7 @@ function hlaFillPhotos(reportId, rows){
 function hlaOpenDetail(reportId){
   var m = document.getElementById('hla-modal'); m.classList.add('open');
   var cached = HLA.cache[reportId];
-  if(cached){ HLA.canEdit = !!cached.canEdit; hlaRenderDetail(cached); hlaFillPhotos(reportId, cached.rows); return; }
+  if(cached && cached.head.review==='SELESAI'){ HLA.canEdit = !!cached.canEdit; hlaRenderDetail(cached); hlaFillPhotos(reportId, cached.rows); return; }
   document.getElementById('hla-title').textContent = 'Memuat…'; document.getElementById('hla-sub').textContent = '';
   document.getElementById('hla-sum').innerHTML = ''; document.getElementById('hla-body').innerHTML = '<div class="hla-empty">Memuat tabel…</div>';
   google.script.run
@@ -7933,9 +7973,6 @@ function submitHlfForm(){
       .withSuccessHandler(function(res){
         if(btn){ btn.disabled=false; btn.innerHTML='💾 Submit'; }
         if(res && res.success){
-          if(appData && appData.boilers && hlfTarget.boilerIdx!==undefined){
-            appData.boilers[hlfTarget.boilerIdx].heatloss = tanggal;
-          }
           _appCacheTime=Date.now();
           saveLastUploadInfo('heatloss', userData.unit, hlfTarget.boilerNo, tanggal);
           hlaAfterForm(rows, String(hlfTarget.boilerNo||'').replace(/^boiler\s+/i,'').trim(), tanggal, res);
@@ -8233,6 +8270,12 @@ async function hlValidateXlsx(file, done){
       if(hlNorm(tx)!==hlNorm(h)) bad(addr,'Judul kolom tidak sesuai standar.',h,tx);
     });
 
+    // tolak kolom tambahan di luar A-G (mis. format multi-periode)
+    for(var xc=8; xc<=20; xc++){
+      if(hlCellText(ws.getCell(hlColLetter(xc)+HLT.headerRow)).trim()){
+        bad('G'+HLT.headerRow,'Ada kolom tambahan (H dst) di luar form standar.','Hanya kolom A sampai G','');
+      }
+    }
     // baris data
     var photoLastNo = hlPhotoLastNo();
     HEATLOSS_FORM_ROWS.forEach(function(r,i){
@@ -8381,28 +8424,23 @@ function hlAcceptFile(file){
 }
 
 function onHlFileSelected(input){
-  var file=input.files[0];if(!file)return;
-  var errEl=document.getElementById('hl-file-error');errEl.classList.add('hidden');
-  var allowed=['application/pdf','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
-  var ext=file.name.split('.').pop().toLowerCase();
-  if(!allowed.includes(file.type)&&!['pdf','xls','xlsx'].includes(ext)){
-    errEl.textContent='Hanya file PDF atau XLS/XLSX yang diizinkan.';errEl.classList.remove('hidden');return;
-  }
-  if(file.size>10*1024*1024){errEl.textContent='Ukuran file melebihi 10 MB.';errEl.classList.remove('hidden');return;}
-
-  if(ext==='xls'){
-    input.value='';
-    errEl.textContent='Format .xls lama tidak bisa diperiksa. Save ulang sebagai .xlsx (File > Save As) atau gunakan form standar.';
-    errEl.classList.remove('hidden');return;
-  }
-  if(ext==='xlsx'){
-    hlValidateXlsx(file,function(ok){
-      if(ok){ hlAcceptFile(file); }
-      else { input.value=''; clearHlFile(); }
-    });
-    return;
-  }
-  hlAcceptFile(file); // PDF: tidak divalidasi
+  var file=input.files[0]; if(!file) return;
+  clearHlFileKeepInput();
+  var errEl=document.getElementById('hl-file-error');
+  function tolak(msg){ input.value=''; errEl.textContent=msg; errEl.classList.remove('hidden'); }
+  if(!/\.xlsx$/i.test(file.name)) return tolak('Ditolak. Hanya Excel (.xlsx) dari form standar. PDF/XLS tidak diterima.');
+  if(file.size>10*1024*1024) return tolak('Ukuran file melebihi 10 MB.');
+  hlValidateXlsx(file,function(ok){
+    if(ok) hlAcceptFile(file);
+    else tolak('Format tidak sesuai form standar.');
+  });
+}
+function clearHlFileKeepInput(){
+  hlSelectedFile=null;
+  document.getElementById('hl-file-info').classList.add('hidden');
+  document.getElementById('hl-file-error').classList.add('hidden');
+  document.getElementById('hl-drop-label').textContent='Klik untuk pilih file';
+  document.getElementById('hl-drop-zone').style.borderColor='';
 }
 
 
@@ -8488,9 +8526,6 @@ function submitHlUpdate(){
 
         if(ok){
           var boilerLabel=boilerLabelFix(userData.unit,hlUpdateTarget.boilerNo);
-          if(appData&&appData.boilers&&hlUpdateTarget.boilerIdx!==undefined){
-            appData.boilers[hlUpdateTarget.boilerIdx].heatloss=dateVal;
-          }
           _appCacheTime=Date.now();
           saveLastUploadInfo('heatloss',userData.unit,hlUpdateTarget.boilerNo,dateVal);
           hlaAfterUpload(hlSelectedFile, String(hlUpdateTarget.boilerNo||'').replace(/^boiler\s+/i,'').trim(), dateVal, res);
@@ -12422,10 +12457,7 @@ function openPerformancePage(){
   if(!userData){ showToast('Silakan login dulu'); return; }
   pbOpen();
 }
-function openVendorPage(){
-  if(!userData){ showToast('Silakan login dulu'); return; }
-  openSubPage({ id:'vendor-page', eyebrow:'WTP · ' + userData.unit, title:'Vendor', nav:'wtp', back:'openWtpHub()', body:ucHtml() });
-}
+
 
 /* ═══════════════════════════════════════════════════════════
    SAFETY VALVE
@@ -13093,58 +13125,6 @@ function lcRenderMateri(list){
       grid.appendChild(card);
     });
     el.appendChild(grid);
-  });
-}
-function lcRenderMateriOld_(list){
-  lcState.materi = list;
-  var el = document.getElementById('lc-materi-list');
-  if(!el) return;
-  if(!list || !list.length){
-    el.innerHTML = '<p class="text-center text-gray-400 py-8">Belum ada materi tersedia.</p>';
-    return;
-  }
-  el.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0;';
-  el.innerHTML = '';
-  var hasK = { boiler:0, wtp:0 };
-  list.forEach(function(m){ var k = lcKat(m); if(k) hasK[k]++; });
-  var KAT_UI = [
-    { k:'boiler', t:'Technical Clinic Boiler', o:10, ic:'fa-fire-flame-curved' },
-    { k:'wtp',    t:'Technical Clinic WTP',    o:20, ic:'fa-droplet' }
-  ];
-  if(hasK.boiler || hasK.wtp){
-    var hdr = function(t, ic, o){
-      var h = document.createElement('div');
-      h.style.cssText = 'grid-column:1/-1;order:' + o + ';display:flex;align-items:center;gap:8px;margin:10px 0 2px;' +
-        'font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--primary-dark);';
-      h.innerHTML = '<i class="fa-solid ' + ic + '" style="color:var(--accent);"></i>' + t;
-      el.appendChild(h);
-    };
-    if(list.some(function(m){ return !lcKat(m); })) hdr('Materi Umum', 'fa-book-open', 0);
-    KAT_UI.forEach(function(u){ if(hasK[u.k]) hdr(u.t, u.ic, u.o); });
-  }
-  var FB = ['fa-fire-flame-curved','fa-gear','fa-screwdriver-wrench','fa-flask','fa-clipboard-list','fa-temperature-half','fa-triangle-exclamation'];
-  list.forEach(function(m, i){
-    var thumb = '', tu = lcThumbUrl(m);
-    if(tu){
-      thumb = '<img src="' + tu + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">';
-    } else if(lcFindPpt(m)){
-      thumb = '<i class="fa-solid fa-file-powerpoint lc-mt2-fb" style="color:#fdba74;"></i>';
-    } else if(m.video){
-      var yt = m.video.match(/(?:embed\/|v=|youtu\.be\/)([^?&"'>]{11})/);
-      thumb = yt
-        ? '<img src="https://img.youtube.com/vi/' + yt[1] + '/mqdefault.jpg" loading="lazy" decoding="async"><span class="lc-mt2-play"><i class="fa-solid fa-play"></i></span>'
-        : '<i class="fa-solid fa-circle-play lc-mt2-fb"></i>';
-    } else {
-      thumb = '<i class="fa-solid ' + FB[i % FB.length] + ' lc-mt2-fb"></i>';
-    }
-    var card = document.createElement('div');
-    card.className = 'lc-mt2';
-    card.style.animationDelay = (i * 40) + 'ms';
-    card.innerHTML = '<div class="lc-mt2-th">' + thumb + '</div><div class="lc-mt2-t">' + lcEsc(m.judul) + '</div>';
-    card.addEventListener('click', function(){ lcOpenMateri(i); });
-    var _kt = lcKat(m);
-    card.style.order = (_kt === 'boiler' ? 11 : _kt === 'wtp' ? 21 : 1);
-    el.appendChild(card);
   });
 }
 
@@ -13933,8 +13913,11 @@ function hoOpenCategoryPage(type){
   var s = hoRawData.summary[type] || {};
   var order = (type === 'sim') ? ['aktif','belum','expired'] : ['aktif','perhatian','expired'];
   var first = ['expired', order[1], 'aktif'].filter(function(k){ return (s[k] || 0) > 0; })[0] || 'aktif';
-  hoOpenPage(HO_CAT_T[type], 'Head Office', '<div id="ho-cat-wrap" style="padding:0 16px 20px;"></div>');
+  hoOpenPage(HO_CAT_T[type], 'Head Office', (type === 'hl'
+    ? '<div id="ho-hla-wrap" style="padding:0 16px 14px;"></div><div id="ho-hlg-wrap" style="padding:0 16px;"></div>' : '') +
+    '<div id="ho-cat-wrap" style="padding:0 16px 20px;"></div>');
   hoCatRender(type, first);
+  if(type === 'hl') hoHlaLoad();
 }
 
 /* ── Review Dokumen: page ── */
@@ -14627,37 +14610,7 @@ function openHOPointsPage(){
   hoOpenPage('Poin & Hadiah', 'Head Office', '<div id="ho-pt-wrap" style="padding:0 16px 20px;">' + HO_SPIN + '</div>');
   hoPointsLoad();
 }
-function hoPointsLoad(){
-  google.script.run
-    .withSuccessHandler(function(d){
-      var el = document.getElementById('ho-pt-wrap'); if(!el) return;
-      if(!d || d.status !== 'success'){ el.innerHTML = '<div class="ef-none">❌ ' + lcEsc((d && d.message) || 'Gagal loading data') + '</div>'; return; }
-      var tunggu = d.claims.filter(function(c){ return c.status === 'Menunggu'; });
-      var selesai = d.claims.filter(function(c){ return c.status === 'Diserahkan'; });
-      function row(c, act){
-        return '<div class="hx-li hm-searchable-row" style="cursor:default;"><div class="hx-li-m"><div class="hx-li-n">' + lcEsc(c.nama) + '</div>' +
-          '<div class="hx-li-d">' + lcEsc(c.unit) + ' · ' + lcEsc(c.tgl) + '</div></div>' +
-          (act ? '<button onclick="hoClaimDone(\'' + String(c.email).replace(/'/g, "\\'") + '\')" style="padding:7px 12px;border-radius:9px;border:none;background:#0077B6;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Tandai Diserahkan</button>'
-               : '<span class="badge b-green">Diserahkan</span>') + '</div>';
-      }
-      var lb = (d.lb || []).map(function(p, i){
-        return '<div class="hx-li" style="cursor:default;"><span style="width:26px;font-weight:800;color:#94a3b8;">' + (i + 1) + '</span>' +
-          '<div class="hx-li-m"><div class="hx-li-n">' + lcEsc(p.nama) + '</div><div class="hx-li-d">' + lcEsc(p.unit) + '</div></div>' +
-          '<div class="hx-li-v" style="color:#0077B6;">' + ptFmt(p.poin) + '</div></div>';
-      }).join('') || '<p style="color:#94a3b8;font-size:13px;padding:10px 0;">Belum ada poin bulan ini.</p>';
-      el.innerHTML =
-        '<div class="ice-card" style="margin-bottom:14px;"><p class="hx-sub" style="color:#b45309;">Menunggu diserahkan (' + tunggu.length + ')</p>' +
-          (tunggu.map(function(c){ return row(c, true); }).join('') || '<div class="hx-ok">Tidak ada klaim yang menunggu.</div>') +
-          '<p class="hx-sub" style="margin-top:16px;">Sudah diserahkan (' + selesai.length + ')</p>' +
-          (selesai.map(function(c){ return row(c, false); }).join('') || '<p style="color:#94a3b8;font-size:13px;">Belum ada.</p>') + '</div>' +
-        '<div class="ice-card"><p class="hx-sub">Peringkat bulan ini</p>' + lb + '</div>';
-    })
-    .withFailureHandler(function(e){
-      var el = document.getElementById('ho-pt-wrap');
-      if(el) el.innerHTML = '<div class="ef-none">❌ ' + lcEsc(e.message || 'Gagal terhubung') + '</div>';
-    })
-    .getClaimsHO();
-}
+
 function hoClaimDone(email){
   if(!confirm('Tandai hadiah sudah diserahkan? Saldo poin orang ini akan dikurangi 1.000.')) return;
   google.script.run
@@ -15303,26 +15256,12 @@ function hoHlaOpenFor(unit, boiler, tgl, url){
     .withFailureHandler(function(e){ showToast('❌ ' + (e.message || 'Gagal terhubung'), 4000); })
     .getHeatlossHasilList(userData.email || '');
 }
-HO_TILES[0].it.push({ k:'ha', t:'Analisa & Rekomendasi', s:MP_ICO.thermal });
-
-var _hoGoHla = hoGo;
-hoGo = function(k){
-  if(k === 'ha') return openHOHlaPage();
-  return _hoGoHla(k);
-};
 
 var _hlaLL = hlaLoadList;
 hlaLoadList = function(force){
   if(document.getElementById('ho-hla-wrap')) return hoHlaLoad();
   return _hlaLL.apply(this, arguments);
 };
-
-function openHOHlaPage(){
-  hoOpenPage('Analisa & Rekomendasi', 'Head Office',
-    '<div id="ho-hlg-wrap" style="padding:0 16px;"></div>' +
-    '<div id="ho-hla-wrap" style="padding:0 16px 20px;">' + HO_SPIN + '</div>');
-  hoHlaLoad();
-}
 
 /* ═══ HO: GRAFIK UNIT DENGAN HEATLOSS > 100°C ═══ */
 var _hoHlgChart = null, _hoHlgData = [];
@@ -15449,23 +15388,20 @@ function hoHlaLoad(){
 
 function hoHlaRender(){
   var el = document.getElementById('ho-hla-wrap'); if(!el) return;
-  if(!HLA.list.length){
-    el.innerHTML = '<div class="hla-empty">Belum ada hasil analisa dari unit manapun.</div>';
-    return;
-  }
-  var rows = HLA.list.map(function(it){
+  var tunggu = HLA.list.filter(function(x){ return x.status !== 'SELESAI'; });
+  var selesai = HLA.list.filter(function(x){ return x.status === 'SELESAI'; });
+  function row(it){
     return '<button class="hla-item hm-searchable-row" onclick="hlaOpenDetail(\'' + hlaEsc(it.reportId) + '\')">' +
       '<div class="hla-item-top"><b>' + hlaEsc(it.pabrik) + ' · ' + hlaEsc(boilerLabelFix(it.pabrik, it.boiler)) + '</b>' +
-      '<span class="hla-src">' + (it.sumber === 'FORM' ? 'Form' : 'Upload') + '</span></div>' +
+      '<span class="hla-src">' + (it.status === 'SELESAI' ? '✅ Selesai' : '⏳ Review') + '</span></div>' +
       '<div class="hla-item-sub">Laporan ' + fmtDate(it.tanggal) + ' · oleh ' + hlaEsc(it.uploader || '—') + '</div>' +
       '<div class="hla-chips">' + hlaChip('hl', it.heatloss, 'heatloss') + hlaChip('wa', it.waspada, 'waspada') +
       hlaChip('ok', it.baik, 'baik') + hlaChip('na', it.na, 'tak terbaca') + '</div></button>';
-  }).join('');
-  el.innerHTML =
-    '<p class="hx-s" style="margin:0 0 8px;">' + HLA.list.length + ' laporan · klik untuk detail' +
-    ' (HO admin: klik kolom Analisa untuk edit)</p>' +
-    hmSearchBarHtml('ho-hla-list', 'Cari unit / boiler...') +
-    '<div id="ho-hla-list">' + rows + '</div>';
+  }
+  el.innerHTML = hmSearchBarHtml('ho-hla-list', 'Cari unit / boiler...') +
+    '<div id="ho-hla-list" style="max-height:420px;overflow:auto;">' +
+    '<p class="hx-sub">Menunggu review (' + tunggu.length + ')</p>' + (tunggu.map(row).join('') || '<div class="hx-ok">✅ Tidak ada antrean.</div>') +
+    '<p class="hx-sub" style="margin-top:14px;">Selesai (' + selesai.length + ')</p>' + selesai.map(row).join('') + '</div>';
 }
 
 </script>
