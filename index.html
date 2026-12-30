@@ -2582,8 +2582,6 @@ i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;}
           <p id="hl-drop-label" class="text-sm font-bold text-gray-500">Klik untuk pilih file</p>
           <p class="text-xs text-gray-400 mt-1">Hanya XLSX form standar · Maks 10 MB</p>
         </div>
-        <input type="file" id="hl-file-input"<p class="text-xs text-gray-400 mt-1">PDF atau XLS/XLSX · Maks 10 MB</p>
-        </div>
         <input type="file" id="hl-file-input" accept=".xlsx" style="display:none" onchange="onHlFileSelected(this)">
         <button type="button" onclick="downloadHeatlossTemplate()" class="mt-2 w-full text-xs font-bold py-2 rounded-xl" style="background:var(--primary-light);color:var(--primary-dark);border:none;cursor:pointer;">
           <i class="fa-solid fa-download"></i> Download form Excel standar (agar upload tidak ditolak)
@@ -8052,13 +8050,7 @@ function openHlModal(idx) {
   var boilerLabel = boilerLabelFix(userData.unit,b.boilerNo);
 
   // ── Cek upload berdekatan ──────────────────────────────────
-  var lanjut = checkRecentUploadWarning(
-    'heatloss',
-    userData.unit,
-    b.boilerNo,
-    boilerLabel + ' · Unit ' + userData.unit
-  );
-  if (!lanjut) return;
+
   // ──────────────────────────────────────────────────────────
 
   hlUpdateTarget = { boilerNo: b.boilerNo, boilerIdx: idx };
@@ -8504,7 +8496,7 @@ function submitHlUpdate(){
       tanggal       :String(dateVal||''),
       fileBase64    :String(base64||''),
       fileName      :String(hlSelectedFile.name||''),
-      fileMime      :String(hlSelectedFile.type||'application/octet-stream'),
+      fileMime      :'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       uploaderEmail :String(userData.email||''),
       uploaderName  :String(userData.name||''),
       folderId      :'17I-lKhYd4E05BvoAZHv6ajLBrAu-7Wsc'
@@ -8739,8 +8731,9 @@ function submitRiksaUpdate(){
 
         if(ok){
           saveLastUploadInfo('riksa',userData.unit,boilerNum,dateVal);
+          var riksaLabel=boilerNoFix(userData.unit,riksaUpdateTarget.nama);
           closeRiksaModal();
-          showUploadSuccessModal('riksa',boilerNoFix(userData.unit,riksaUpdateTarget.nama),dateVal);
+          showUploadSuccessModal('riksa',riksaLabel,dateVal);
           riksaData=null;
           _riksaCacheTime=0;
           renderRiksa(true); // paksa fetch ulang karena baru saja submit
